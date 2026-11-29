@@ -162,4 +162,11 @@
   }
   $("heatmap-load").addEventListener("click", loadHeatmap);
   $("mapa").addEventListener("toggle", () => { if ($("mapa").open && !$("heatmap-widget").dataset.generation) loadHeatmap(); });
+  function revealLinkedMap() {
+    if (window.location.hash === "#mapa") $("mapa").open = true;
+  }
+  window.addEventListener("hashchange", revealLinkedMap);
+  // Clicking the same fragment again does not emit hashchange.
+  document.querySelectorAll('a[href="#mapa"]').forEach(link => link.addEventListener("click", revealLinkedMap));
+  revealLinkedMap();
 })();
