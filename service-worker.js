@@ -1,11 +1,13 @@
 "use strict";
-const CACHE = "momentumvelo-public-v1";
+const CACHE = "momentumvelo-public-v9";
 const PAGES = new Set(["/mercados", "/radar", "/practica", "/comparar", "/offline"]);
+const OFFLINE_ENTRY_POINTS = new Set(["/", "/centro-operaciones"]);
 const ASSETS = new Set([
-  "/panel.css", "/practica-promos.css", "/mercados.css", "/neon.css", "/styles.css",
+  "/neon-tools.css", "/images/markets-calm.webp", "/images/markets-calm-mobile.webp", "/images/radar-calm.webp", "/images/radar-calm-mobile.webp", "/images/practice-calm.webp", "/images/practice-calm-mobile.webp", "/images/academy-calm.webp", "/images/academy-calm-mobile.webp", "/images/compare-calm.webp", "/images/compare-calm-mobile.webp",
+  "/responsive-shell.css", "/panel.css", "/practica-promos.css", "/mercados.css", "/neon.css", "/neon-unificado.css", "/styles.css",
   "/practica.css", "/comparar.css", "/pwa.css", "/pwa.js", "/workspace-core.js",
-  "/mercados-global.js", "/mercados.js", "/detector-core.js", "/detector-chart-core.js",
-  "/detector-chart.js", "/mercados-detector.js", "/radar-core.js", "/radar.js",
+  "/market-catalog.js", "/market-route-core.js", "/mercados-global.js", "/mercados.js", "/detector-core.js", "/detector-chart-core.js",
+  "/detector-chart.js", "/mercados-detector.js", "/radar-feed.js", "/radar-core.js", "/radar.js", "/radar-enhancements.css",
   "/practica-core.js", "/practica.js", "/practica-review-core.js", "/practica-review.js",
   "/comparador-core.js", "/comparar.js", "/site.js",
   "/images/practica-neon.webp", "/images/diario-neon.webp",
@@ -22,20 +24,33 @@ self.addEventListener("activate", event => {
 self.addEventListener("fetch", event => {
   const request = event.request;
   const url = new URL(request.url);
+  const publicResource = PAGES.has(url.pathname) || ASSETS.has(url.pathname);
+  const entryNavigation = request.mode === "navigate" && OFFLINE_ENTRY_POINTS.has(url.pathname);
   // Authentication, payments, APIs, user files and third-party quotes are never cached.
   if (request.method !== "GET" || url.origin !== self.location.origin
-      || (!PAGES.has(url.pathname) && !ASSETS.has(url.pathname))) return;
+      || (!publicResource && !entryNavigation)) return;
   event.respondWith((async () => {
-    const cache = await caches.open(CACHE);
     const key = url.pathname;
     try {
       const response = await fetch(request);
-      if (response.ok && response.type === "basic") await cache.put(key, response.clone());
+      if (publicResource && response.ok && response.type === "basic") {
+        // Storage is optional: its failure must never discard fresh network data.
+        try {
+          const cache = await caches.open(CACHE);
+          await cache.put(key, response.clone());
+        } catch (_) { /* Keep the successful network response. */ }
+      }
       return response;
     } catch (error) {
-      const saved = await cache.match(key);
-      if (saved) return saved;
-      if (request.mode === "navigate") return cache.match("/offline");
+      try {
+        const cache = await caches.open(CACHE);
+        const saved = publicResource ? await cache.match(key) : null;
+        if (saved) return saved;
+        if (request.mode === "navigate") {
+          const offline = await cache.match("/offline");
+          if (offline) return offline;
+        }
+      } catch (_) { /* Without a saved response, preserve the network error. */ }
       throw error;
     }
   })());
