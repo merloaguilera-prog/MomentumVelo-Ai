@@ -44,7 +44,7 @@ El proyecto no incluye claves privadas, contraseñas ni credenciales de Google P
 
 `.well-known/assetlinks.json` incluye el certificado de subida/pruebas y los tres certificados de distribución copiados de la página de firma de MomentumVelo en Play Console el 24/11/2026: clásico anterior, clásico del esquema híbrido y poscuántico. `play-signing-certificates-2026-11-24.json` registra las huellas públicas y el AAB observado. No contiene claves privadas. La firma de subida por sí sola no verifica la versión distribuida por Google.
 
-La asociación está preparada en PR #45; producción conserva el archivo anterior. Tras desplegar la versión web revisada, comprobar que `https://momentumvelo.app/.well-known/assetlinks.json` devuelve HTTP 200 sin redirecciones y que contiene esas huellas. Instalar después la versión descargada de Play y comprobar la verificación de la TWA. El JSON válido y su despliegue en Preview no acreditan esa instalación.
+La asociación se publicó al integrar PR #45 el 29/11/2026. El 01/12 se comprobó que `https://momentumvelo.app/.well-known/assetlinks.json` devuelve HTTP 200 sin redirecciones y contiene las cuatro huellas previstas. Sigue pendiente instalar la versión descargada de Play y comprobar la verificación de la TWA. La respuesta del servidor no acredita esa instalación.
 
 Hasta completar esa asociación, la app de Play puede abrirse con la barra segura de Custom Tabs. No se anuncia verificación de pantalla completa, ejecución en un móvil real ni publicación en Google Play.
 

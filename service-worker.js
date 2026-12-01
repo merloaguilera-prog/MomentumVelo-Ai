@@ -1,5 +1,5 @@
 "use strict";
-const CACHE = "momentumvelo-public-v9";
+const CACHE = "momentumvelo-public-v10";
 const PAGES = new Set(["/mercados", "/radar", "/practica", "/comparar", "/offline"]);
 const OFFLINE_ENTRY_POINTS = new Set(["/", "/centro-operaciones"]);
 const ASSETS = new Set([

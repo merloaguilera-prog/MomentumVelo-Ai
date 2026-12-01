@@ -8,3 +8,20 @@ test('provider index aliases resolve only to the same known instrument',()=>{
  const indexes=pairs.map(pair=>pair[1]);
  for(const [alias,symbol] of pairs){assert.equal(route.parse('/mercados?tvwidgetsymbol='+encodeURIComponent(alias),indexes).symbol,symbol);assert.equal(route.parse('/mercados?tvwidgetsymbol='+encodeURIComponent(alias),known).valid,false);}
 });
+
+test('a saved note keeps its asset and note section when the route is canonicalized or reloaded',()=>{
+ for(const symbol of known){
+  const url=route.href(symbol,'seguimiento');
+  assert.equal(url,`/mercados?activo=${encodeURIComponent(symbol)}#seguimiento`);
+  const first=route.parse(url,known),reloaded=route.parse(first.href,known);
+  assert.equal(first.symbol,symbol);
+  assert.equal(first.href,url);
+  assert.deepEqual(reloaded,first);
+ }
+});
+
+test('note links accept only the fixed internal section and never turn an invalid asset into another selection',()=>{
+ assert.equal(route.href('NASDAQ:AAPL','https://outside.invalid'),route.href('NASDAQ:AAPL'));
+ assert.equal(route.parse('/mercados?activo=BAD:UNKNOWN#seguimiento',known).valid,false);
+ assert.equal(route.parse('/mercados?tvwidgetsymbol=nasdaq%3Aaapl#seguimiento',known).href,route.href('NASDAQ:AAPL','seguimiento'));
+});

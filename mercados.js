@@ -11,7 +11,7 @@
   if(route.requested){
     document.body.classList.add("asset-view"); document.querySelector("#asset-view-tools").hidden=false;
     if(route.valid){selector.value=route.symbol;window.history.replaceState(null,"",route.href);}
-    else{document.querySelector("#asset-error").hidden=false;document.querySelector("#quote-title").textContent="Activo no disponible en esta selección";chart.hidden=true;status.textContent="Vuelve a Mercados para elegir un activo disponible.";}
+    else{document.body.classList.add("asset-unavailable");document.querySelector("#asset-error").hidden=false;document.querySelector("#quote-title").textContent="Activo no disponible en esta selección";chart.hidden=true;status.textContent="Vuelve a Mercados para elegir un activo disponible.";}
   }
   const workspaceKey = window.MomentumWorkspace.STORAGE_KEY;
   let store;
@@ -119,7 +119,7 @@
       const preview = document.createElement("span");
       preview.textContent = item.text.slice(0, 120) + (item.text.length > 120 ? "…" : "");
       open.append(label, preview);
-      open.addEventListener("click", () => { selector.value = item.symbol; render(); note.focus(); });
+      open.addEventListener("click", () => { window.location.assign(routeCore.href(item.symbol, "seguimiento")); });
       row.appendChild(open);
       notesList.appendChild(row);
     });
@@ -131,6 +131,12 @@
     selector.value = option.value;
     renderWorkspace(true);
     const name = option.textContent.split(" · ")[0];
+    if (route.requested) {
+      document.querySelector("#asset-note-link").hidden = false;
+      document.querySelector("#workspace-title").textContent = `Mi nota sobre ${name}`;
+      document.querySelector("#workspace-eyebrow").textContent = "TU SEGUIMIENTO · NOTA DEL ACTIVO";
+      document.querySelector("#workspace-hint").textContent = "Esta nota pertenece al activo de la ficha. Se guarda en este navegador, sin enviarse al proveedor ni sincronizarse con otros dispositivos.";
+    }
     const current = ++generation;
     window.clearTimeout(timer);
     status.classList.remove("error");
