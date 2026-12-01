@@ -1,16 +1,27 @@
 # Cierre por fases de MomentumVelo
 
-Actualizado: 19 de noviembre de 2026. Rama de revisión; producción conserva su versión.
+Actualizado: 1 de diciembre de 2026 (Madrid). PR #45 está integrada desde el 29/11 y producción sirve `88d337ad5984e9723fe344aee7df5af94f888e1a`. Los apartados fechados al final conservan la evidencia de revisiones anteriores.
+
+## Revisión actual
+
+- 19 respuestas públicas comprobadas por HTTP, todas con estado 200. No equivalen a completar las operaciones internas de cada página.
+- Formulario real de inicio de sesión de Clerk visible en español. La configuración pública confirma el modo directo de producción y las ventas Premium desactivadas. No se ha autenticado una cuenta en esta revisión.
+- El envío de soporte continúa desactivado (`available:false`). No se ha enviado ninguna consulta ni publicado datos personales del perfil.
+- Digital Asset Links ya sirve las cuatro huellas de Android en producción. La instalación y el recorrido desde Play siguen pendientes.
+- Vercel no devuelve grupos de errores de servidor en las últimas 24 horas consultadas; esto no acredita ausencia de errores en el navegador.
+- La revisión local supera 229/229 pruebas; siete nuevas cubren las notas individuales y sus rutas. Detalle y límites: [REVISION-FALLOS-2026-12-01.md](REVISION-FALLOS-2026-12-01.md).
+
+El cierre requiere completar el ciclo real de cuenta, soporte y privacidad definitivos, y la validación y requisitos de Google Play. La IA y los avisos con la aplicación cerrada siguen en preparación. No se han activado cobros.
 
 | Punto | Avance comprobado | Para darlo por terminado |
 | --- | --- | --- |
-| 1. Acceso | Configuración separada por entorno; límite conjunto de 20 s, errores por fase y herramientas públicas accesibles. El límite incluye la aparición de controles del formulario; una carga vacía ofrece reintento y cancela el montaje. Traducción española de Clerk cargada solo en las dos entradas de acceso. El 17/11 el dominio principal mostró el formulario gestionado de inicio, aún en inglés en producción. | Completar entrada y salida con una cuenta, correo de verificación, registro y recuperación de contraseña. La solicitud segura de identificación anterior se canceló y no acredita una sesión. No usar cuentas de prueba locales como sustituto. |
+| 1. Acceso | Configuración separada por entorno; límite conjunto de 20 s, errores por fase y herramientas públicas accesibles. El límite incluye la aparición de controles del formulario; una carga vacía ofrece reintento y cancela el montaje. El 01/12 se observa el formulario gestionado en español en producción. | Completar entrada y salida con una cuenta, correo de verificación, registro y recuperación de contraseña. La carga del formulario no acredita una sesión. |
 | 2. Rapidez | Inicio y Pulse aplazan gráficos que aún no se ven. Las acciones de periodo y reintento cargan directamente. El vídeo de presentación no descarga metadatos al abrir. Se conserva la navegación Atrás con caché. | Medir LCP, INP y estabilidad en móviles reales y redes lentas. Objetivos propuestos, aún sin acreditar: LCP ≤2,5 s e INP ≤200 ms en el percentil 75. |
 | 3. Detección | Ventanas de 1, 5 y 15 min; confirmación opcional de 1 o 3 s; reglas y periodo visibles en cada aviso. Reintentos 2/4/8 s, máximo tres por activación. El latido comprueba conexión y no se presenta como un precio. Cada reconexión descarta la ventana anterior. Pausar u ocultar detiene la conexión y conserva el último precio identificado como anterior. | Evaluar falsas alarmas con históricos y datos observados. Incorporar volumen con una fuente que permita calcularlo correctamente; no deducir volumen de una captura del gráfico ni de una muestra incompleta. |
 | 4. Más mercados | Catálogo compartido de acciones, índices, divisas, cripto y otros instrumentos; cada enlace abre su ficha. Los gráficos los suministra TradingView. | Integrar datos aptos para el motor de acciones e índices, con disponibilidad, permisos, latencia y coste conocidos. Los gráficos embebidos no son una API de precios del motor. |
 | 5. Validación | Detector y comparador de CSV con reglas explícitas; pruebas de datos inválidos, orden y ventanas. | Evaluación histórica temporal con periodos separados de ajuste y evaluación, costes, falsos avisos, caídas y trazabilidad de cada versión de reglas. |
 | 6. IA y avisos | Explicaciones deterministas de las reglas en los avisos. La IA y el índice global se identifican como pendientes. | Explicación con IA basada en evidencia calculada. Servicio de vigilancia independiente de la pestaña para avisos con la aplicación cerrada; persistencia y permisos de notificación. |
-| 7. Publicación | Vista previa y controles automatizados. Ventas Premium cerradas. Diseños del toro en Inicio y mapa verde en Pulse conservados. | Revisar Android/Play con una compilación firmada; comprobar acceso completo y cobros de prueba, cancelación y restauración. Publicar una versión revisada únicamente cuando estos recorridos estén acreditados. |
+| 7. Publicación | PR #45 publicada en web; cuatro certificados de Android servidos desde el dominio. AAB de revisión guardado anteriormente como borrador interno, sin distribución acreditada. Ventas Premium cerradas. | Completar cuenta, contacto y privacidad, datos para revisores, ficha y declaraciones de Play; validar instalación y recorrido desde Play. Mantener la primera entrega gratuita; el circuito comercial requiere su propia validación antes de activarlo. |
 
 ## Límites de la verificación
 

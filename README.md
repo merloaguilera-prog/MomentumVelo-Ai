@@ -35,7 +35,7 @@ Antes de considerar resuelto el acceso, verificar environment/client en el naveg
 
 El cierre de sesión gestionado espera hasta 15 segundos y muestra un aviso si falla. El botón permite reintentar después del error y evita peticiones simultáneas mientras el cierre está en curso; se mantiene el retorno al inicio tras un cierre correcto.
 
-Pulse (`/premium`) es una simulación con activos y puntuaciones codificados en `premium.js`; no hay feed ni alertas de mercado en vivo. PayPal no está integrado y los métodos de pago futuros dependerán de la configuración efectiva de Stripe.
+Pulse (`/premium`) reúne gráficos de TradingView, el catálogo compartido y los favoritos locales. Las cifras del mapa se identifican como ejemplos; el índice global y las explicaciones con IA siguen en preparación. El radar de `/radar` recibe precios de Coinbase mientras está activo en una pestaña visible. No hay avisos con la aplicación cerrada. PayPal no está integrado y los métodos de pago futuros dependerán de la configuración efectiva de Stripe.
 
 Stripe debe enviar los eventos `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.payment_succeeded` e `invoice.payment_failed` a `/api/webhook`. El endpoint live también tiene habilitados `invoice.paid` y `checkout.session.async_payment_failed`; la lista compartida está en `api/_stripe-config.js`. El webhook vuelve a consultar la suscripción actual y solo concede Premium con el precio configurado de 49 EUR/mes, estado `active` y última factura `paid`. Una sesión `unpaid` no activa Premium; `past_due` y la cancelación retiran el acceso. Los fallos de escritura en Clerk producen HTTP 500 para permitir reintentos. El retorno exige la misma cuenta, cliente y suscripción, y muestra los pagos pendientes con un botón para volver a comprobar. El portal de cliente permite cancelar renovaciones y está protegido por la identidad de la cuenta.
 
@@ -43,7 +43,7 @@ Una nueva suscripción con pago verificado puede sustituir la referencia anterio
 
 Para Production, fijar `PUBLIC_SITE_URL=https://momentumvelo.app` y `PREMIUM_SALES_ENABLED=false`. Configurar el secreto del webhook live existente no abre las ventas. Validar la entrega firmada y la actualización real del plan en Clerk antes de habilitar la contratación. Los secretos de Production deben permanecer separados de los de Preview/sandbox; no copiar claves live a los tests.
 
-El formulario de `/ayuda` usa Resend. Si el envío todavía no está configurado, ofrece de forma explícita abrir un correo dirigido a `hola@momentumvelo.ai`, sin perder el texto de la consulta.
+El formulario de `/ayuda` usa Resend. Si el envío todavía no está configurado, permite descargar la consulta como borrador y volver a comprobar la disponibilidad. No se ofrece un buzón sin verificar ni se presenta la descarga como un envío confirmado.
 
 Antes de abrir la contratación comercial, completar en `legal.html` la razón social o nombre del titular, NIF/CIF, domicilio y datos registrales, y revisar los textos con asesoría jurídica aplicable al país de operación.
 
@@ -75,9 +75,11 @@ Las pruebas locales cubren concurrencia, reintentos, expiración, historial pagi
 
 `/mercados` integra el widget oficial Symbol Overview de TradingView, gratuito y con datos incluidos. Permite elegir acciones estadounidenses, Santander e Iberdrola en BME, EUR/USD y BTC/USD o ETH/USD de Coinbase, y cambiar el periodo del gráfico. Acciones con retraso: NASDAQ/NYSE se suministran mediante Cboe One; BME también se lista como delayed. El precio, moneda y estado del mercado se consultan en el widget. No se fabrican precios de respaldo ni se marca una descarga del script como prueba de cotización. Ante un error hay reintento y enlace al proveedor.
 
-La CSP permite exclusivamente el directorio de scripts de embedding de `s3.tradingview.com` y los frames de `www.tradingview-widget.com`. No se usan claves nuevas ni se modifica Stripe/Clerk. El panel y Pulse conservan sus demos claramente identificadas. Los widgets no permiten extraer cotizaciones para un motor propio; señales, IA, historial y backtesting propios requieren una API y permisos independientes y continúan pendientes.
+La CSP permite exclusivamente el directorio de scripts de embedding de `s3.tradingview.com` y los frames de `www.tradingview-widget.com`. No se usan claves nuevas ni se modifica Stripe/Clerk. `/panel` conserva su demostración con datos simulados; Pulse enlaza las herramientas disponibles y distingue sus elementos ilustrativos. Los widgets no permiten extraer cotizaciones para un motor propio; señales, IA, historial y backtesting propios requieren una API y permisos independientes y continúan pendientes.
 
 Mercados reales incluye favoritos y una nota independiente por activo (hasta 2.000 caracteres), guardados automáticamente en este navegador con una clave independiente de la lista demo. Las notas son texto del usuario: no se envían al proveedor ni se analizan con IA. No hay sincronización entre dispositivos ni alertas automáticas. Si el almacenamiento falla se informa que los cambios duran solo esta visita; eliminar un favorito conserva su nota. La comparación de funciones y prioridades está en [docs/competitors-2026-10-11.md](docs/competitors-2026-10-11.md).
+
+La ficha individual muestra el gráfico y la nota del activo elegido. «Mi nota de este activo» mantiene la selección; abrir una nota guardada lleva a `/mercados?activo=…#seguimiento`, conservando también esa sección al recargar. «Todos mis favoritos y notas» abre la vista general. Un símbolo no disponible no ofrece el editor de otro activo.
 
 Documentación primaria: [inicio](https://www.tradingview.com/widget-docs/getting-started/), [mercados](https://www.tradingview.com/widget-docs/markets/), [datos y límites](https://www.tradingview.com/widget-docs/faq/data/), [NASDAQ](https://www.tradingview.com/widget-docs/markets/north-america/), [BME](https://www.tradingview.com/widget-docs/markets/europe/) y [privacidad de los widgets](https://www.tradingview.com/widget-docs/faq/general/).
 
@@ -89,7 +91,7 @@ Documentación primaria: [inicio](https://www.tradingview.com/widget-docs/gettin
 
 El motor puro `detector-core.js` calcula variación entre los últimos cierres, caída desde el mayor cierre de la ventana completa elegida, SMA20 y cruce observado, y volumen respecto a los 20 cierres anteriores (sin incluir el actual). Umbrales inclusivos con tolerancia de redondeo; confirmación de 1–3 cambios consecutivos para subida/caída. El filtro opcional de volumen exige 1,5 veces la media previa; sin volúmenes suficientes no confirma reglas. La regla desde máximos usa el último cierre y no la confirmación consecutiva. El historial de hasta 30 cambios individuales está rotulado como tal, sin filtros de confirmación/volumen.
 
-Las reglas del último análisis se guardan localmente. CSV, metadatos y resultados solo viven durante la visita; cambiar datos o metadatos invalida el resultado, cambiar reglas lo recalcula sobre el histórico ya cargado. No se suben archivos, envían mensajes ni activan trabajos en segundo plano. Alertas automáticas con precios del proveedor, sincronización, API autorizada y pruebas de estrategias siguen pendientes; Pulse continúa siendo demo. No cambia la autenticación ni la facturación.
+Las reglas del último análisis se guardan localmente. CSV, metadatos y resultados solo viven durante la visita; cambiar datos o metadatos invalida el resultado, cambiar reglas lo recalcula sobre el histórico ya cargado. No se suben archivos, envían mensajes ni activan trabajos en segundo plano. Alertas automáticas con precios del proveedor, sincronización, API autorizada y pruebas de estrategias siguen pendientes; el mapa de Pulse conserva cifras ilustrativas. No cambia la autenticación ni la facturación.
 
 ### Gráfico del histórico importado
 
