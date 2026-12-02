@@ -31,7 +31,7 @@ Las cuatro pruebas nuevas ejecutan `mercados.js` con DOM y almacenamiento contro
 3. Conservación de retiradas de favoritos y notas pendientes ante cambios independientes.
 4. Descarte de borradores tras un borrado explícito desde otra ventana, sin restaurarlos en una edición posterior.
 
-Validación local: 233/233 pruebas, comprobación de sintaxis y `git diff --check` correctos. La ejecución de GitHub y la comprobación de la Preview se registran en la PR correspondiente. Las condiciones de fallo de almacenamiento son pruebas controladas; el recorrido Android anterior comprueba el guardado normal.
+Validación local: 233/233 pruebas, comprobación de sintaxis y `git diff --check` correctos. En navegador se comprobó la [Preview de PR #53](https://momentum-velo-qur29nolv-merloaguilera-progs-projects.vercel.app/mercados?activo=NASDAQ%3AAAPL#seguimiento): escritura y recarga de la nota de Apple, lectura y cambio desde una segunda ventana y actualización de la primera. El texto temporal se retiró y la recarga confirmó el editor vacío. El JavaScript servido coincide con el revisado. La ejecución de GitHub se registra en [PR #53](https://github.com/merloaguilera-prog/MomentumVelo-Ai/pull/53). Las condiciones de fallo de almacenamiento son pruebas controladas; el recorrido Android anterior comprueba el guardado normal.
 
 ## Pendiente para publicar en tienda
 
