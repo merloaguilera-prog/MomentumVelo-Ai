@@ -49,6 +49,12 @@ function page(path, state, data = new Map()) {
   };
   vm.runInNewContext(source, { window, document, location: p.location });
   p.saved = () => JSON.parse(data.get(workspace.STORAGE_KEY));
+  p.externalChange = state => {
+    const newValue = state === null ? null : JSON.stringify({ ...state, version: 1, pulseMigrated: true });
+    if (newValue === null) data.delete(workspace.STORAGE_KEY);
+    else data.set(workspace.STORAGE_KEY, newValue);
+    events.storage({ key: workspace.STORAGE_KEY, newValue });
+  };
   return p;
 }
 
@@ -106,4 +112,64 @@ test("an unavailable asset has no note shortcut and never edits the default asse
   assert.equal(p.node("#market-note").value, "");
   assert.equal(p.saved().notes["NASDAQ:NVDA"], "No tocar");
   assert.equal(p.canonical, undefined);
+});
+
+test("another tab cannot discard a note whose save failed and its independent changes remain available on retry", () => {
+  const p = page(route.href("NASDAQ:AAPL"), { favorites: [], notes: { "NASDAQ:AAPL": "Nota guardada" } });
+  p.blocked = true;
+  p.node("#market-note").value = "Borrador pendiente";
+  p.node("#market-note").fire("input");
+  p.externalChange({ favorites: ["NASDAQ:TSLA"], notes: { "NASDAQ:AAPL": "Nota guardada", "NASDAQ:TSLA": "Nota de otra ventana" } });
+  assert.equal(p.node("#market-note").value, "Borrador pendiente");
+  assert.match(p.node("#workspace-status").textContent, /solo durante esta visita/);
+  assert.equal(p.saved().notes["NASDAQ:AAPL"], "Nota guardada");
+  assert.equal(p.node("#market-favorite-count").textContent, "1 favoritos");
+
+  p.blocked = false;
+  p.node("#market-note").value = "Borrador recuperado y guardado";
+  p.node("#market-note").fire("input");
+  assert.deepEqual(p.saved().favorites, ["NASDAQ:TSLA"]);
+  assert.deepEqual(p.saved().notes, { "NASDAQ:AAPL": "Borrador recuperado y guardado", "NASDAQ:TSLA": "Nota de otra ventana" });
+  assert.match(p.node("#workspace-status").textContent, /Cambios guardados/);
+});
+
+test("retrying a failed save reads the latest workspace even before another tab's storage event arrives", () => {
+  const p = page(route.href("NASDAQ:AAPL"), { favorites: [], notes: {} });
+  p.blocked = true;
+  p.node("#market-note").value = "Mi borrador";
+  p.node("#market-note").fire("input");
+  p.data.set(workspace.STORAGE_KEY, JSON.stringify({ version: 1, pulseMigrated: true, favorites: ["NASDAQ:TSLA"], notes: { "NASDAQ:TSLA": "Conservar" } }));
+  p.blocked = false;
+  p.node("#market-note").value = "Mi borrador terminado";
+  p.node("#market-note").fire("input");
+  assert.deepEqual(p.saved().favorites, ["NASDAQ:TSLA"]);
+  assert.deepEqual(p.saved().notes, { "NASDAQ:AAPL": "Mi borrador terminado", "NASDAQ:TSLA": "Conservar" });
+});
+
+test("failed favorite removals and note removals survive unrelated updates without discarding them", () => {
+  const p = page(route.href("NASDAQ:AAPL"), { favorites: ["NASDAQ:AAPL"], notes: { "NASDAQ:AAPL": "Quitar esta nota" } });
+  p.blocked = true;
+  p.node("#market-favorite").fire("click");
+  p.node("#market-note").value = "";
+  p.node("#market-note").fire("input");
+  p.externalChange({ favorites: ["NASDAQ:AAPL", "NASDAQ:TSLA"], notes: { "NASDAQ:AAPL": "Quitar esta nota", "NASDAQ:TSLA": "Conservar" } });
+  assert.equal(p.node("#market-note").value, "");
+  assert.equal(p.node("#market-favorite").attributes["aria-pressed"], "false");
+  p.blocked = false;
+  p.node("#market-note").fire("input");
+  assert.deepEqual(p.saved().favorites, ["NASDAQ:TSLA"]);
+  assert.deepEqual(p.saved().notes, { "NASDAQ:TSLA": "Conservar" });
+});
+
+test("explicit data removal from another tab clears pending drafts so later edits cannot restore them", () => {
+  const p = page(route.href("NASDAQ:AAPL"), { favorites: [], notes: {} });
+  p.blocked = true;
+  p.node("#market-note").value = "Borrador que se va a borrar";
+  p.node("#market-note").fire("input");
+  p.blocked = false;
+  p.externalChange(null);
+  assert.equal(p.node("#market-note").value, "");
+  assert.match(p.node("#workspace-status").textContent, /borrado en otra ventana/);
+  p.node("#market-favorite").fire("click");
+  assert.equal(p.saved().notes["NASDAQ:AAPL"], undefined);
 });
