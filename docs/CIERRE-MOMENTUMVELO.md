@@ -1,15 +1,19 @@
 # Cierre por fases de MomentumVelo
 
-Actualizado: 1 de diciembre de 2026 (Madrid). PR #45 está integrada desde el 29/11 y producción sirve `88d337ad5984e9723fe344aee7df5af94f888e1a`. Los apartados fechados al final conservan la evidencia de revisiones anteriores.
+Actualizado: 2 de diciembre de 2026 (Madrid). PR #45 y #51 están integradas; PR #52 añade una comprobación de contenido web desde la APK. Los apartados fechados al final conservan la evidencia de revisiones anteriores.
 
 ## Revisión actual
+
+- Android ya tiene un recorrido automático que supera Chrome FirstRun en un emulador desechable y comprueba Mercados, Apple, persistencia y retirada de una nota temporal y llegada al formulario de acceso. Cuenta completa, firma e instalación de Play siguen pendientes. Evidencia y límites: [REVISION-FALLOS-2026-12-02.md](REVISION-FALLOS-2026-12-02.md).
+- Una nueva corrección conserva las notas sin guardar ante cambios de otra ventana y combina las ediciones pendientes con los cambios independientes al reintentar. Las cuatro pruebas nuevas pasan; validación local actual: 233/233.
+Los puntos siguientes corresponden a las comprobaciones del 01/12:
 
 - 19 respuestas públicas comprobadas por HTTP, todas con estado 200. No equivalen a completar las operaciones internas de cada página.
 - Formulario real de inicio de sesión de Clerk visible en español. La configuración pública confirma el modo directo de producción y las ventas Premium desactivadas. No se ha autenticado una cuenta en esta revisión.
 - El envío de soporte continúa desactivado (`available:false`). No se ha enviado ninguna consulta ni publicado datos personales del perfil.
 - Digital Asset Links ya sirve las cuatro huellas de Android en producción. La instalación y el recorrido desde Play siguen pendientes.
 - Vercel no devuelve grupos de errores de servidor en las últimas 24 horas consultadas; esto no acredita ausencia de errores en el navegador.
-- La revisión local supera 229/229 pruebas; siete nuevas cubren las notas individuales y sus rutas. Detalle y límites: [REVISION-FALLOS-2026-12-01.md](REVISION-FALLOS-2026-12-01.md).
+- Aquella revisión local superó 229/229 pruebas; siete nuevas cubrían las notas individuales y sus rutas. Detalle y límites: [REVISION-FALLOS-2026-12-01.md](REVISION-FALLOS-2026-12-01.md).
 
 El cierre requiere completar el ciclo real de cuenta, soporte y privacidad definitivos, y la validación y requisitos de Google Play. La IA y los avisos con la aplicación cerrada siguen en preparación. No se han activado cobros.
 

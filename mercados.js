@@ -31,6 +31,8 @@
   let pendingBackup = null;
   let fileGeneration = 0;
   let workspace = { version: 1, favorites: [], notes: {} };
+  const pendingFavorites = new Map();
+  const pendingNotes = new Map();
   let storageFailed = false;
   let generation = 0;
   let timer;
@@ -46,16 +48,39 @@
     workspaceStatus.textContent = "Este navegador no permite guardar ahora. Los cambios quedan solo durante esta visita; copia tu nota antes de salir.";
   }
 
+  function applyPending(state) {
+    // Keep only this visit's unsaved edits over the latest stored workspace.
+    // Replacing the whole workspace would discard another window's changes.
+    pendingFavorites.forEach((saved, symbol) => {
+      if (!saved) state.favorites = state.favorites.filter(item => item !== symbol);
+      else if (!state.favorites.includes(symbol)) state.favorites.push(symbol);
+    });
+    pendingNotes.forEach((text, symbol) => {
+      if (text) state.notes[symbol] = text;
+      else delete state.notes[symbol];
+    });
+    return state;
+  }
+
   function saveWorkspace(change) {
     let next = workspace;
-    if (!storageFailed) {
-      try { next = readWorkspace(); } catch (_) { /* Preserve this visit's state when storage is blocked. */ }
-    }
+    try { next = applyPending(readWorkspace()); } catch (_) { /* Preserve this visit's state when storage is blocked. */ }
+    const previous = { favorites: [...next.favorites], notes: { ...next.notes } };
     change(next);
+    knownSymbols.forEach(symbol => {
+      if (previous.favorites.includes(symbol) !== next.favorites.includes(symbol)) {
+        pendingFavorites.set(symbol, next.favorites.includes(symbol));
+      }
+      if ((previous.notes[symbol] || "") !== (next.notes[symbol] || "")) {
+        pendingNotes.set(symbol, next.notes[symbol] || "");
+      }
+    });
     workspace = next;
     try {
       if (!store) store = workspaceCore.createStore(window.localStorage, window.MomentumMarketCatalog);
       store.write(workspace);
+      pendingFavorites.clear();
+      pendingNotes.clear();
       storageFailed = false;
       workspaceStatus.classList.remove("error");
       workspaceStatus.textContent = "Cambios guardados en este navegador.";
@@ -286,7 +311,25 @@
   });
   window.addEventListener("storage", event => {
     if (event.key !== workspaceKey && event.key !== null) return;
-    try { workspace = readWorkspace(); renderWorkspace(true); } catch (_) { storageError(); }
+    const cleared = event.key === null || event.newValue === null;
+    if (cleared) {
+      // Respect an explicit data wipe in another window; never restore drafts.
+      pendingFavorites.clear();
+      pendingNotes.clear();
+      workspace = { version: 1, favorites: [], notes: {} };
+      renderWorkspace(true);
+    }
+    try {
+      workspace = applyPending(readWorkspace());
+      renderWorkspace(true);
+      if (pendingFavorites.size || pendingNotes.size) storageError();
+      else {
+        storageFailed = false;
+        workspaceStatus.classList.remove("error");
+        workspaceStatus.textContent = cleared ? "Los datos guardados se han borrado en otra ventana."
+          : "Cambios actualizados desde otra ventana.";
+      }
+    } catch (_) { storageError(); }
   });
   try { workspace = readWorkspace(); } catch (_) { storageError(); }
   render();
