@@ -16,3 +16,4 @@ android/*.pfx
 android/signing.properties
 android/release-output/
 __pycache__/
+android/qa-output/
