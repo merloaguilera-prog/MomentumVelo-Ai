@@ -74,6 +74,16 @@ El trabajo `android-launch` instala la APK de ese mismo flujo en un emulador des
 
 Esta comprobación verifica el arranque nativo y el paso al navegador. No introduce cuentas, no pulsa acuerdos de Chrome ni inicia sesión. El informe distingue el asistente inicial del navegador; un traspaso correcto no acredita que se hayan cargado los gráficos, el acceso de Clerk o la firma de Google Play.
 
+## Recorrido web automático en Android — 02/12/2026
+
+Después de la comprobación nativa, `node android/verify-web-startup.cjs android/qa-output` prepara Chrome mediante la entrada de automatización de Playwright en el mismo emulador desechable. Se omite el asistente inicial de Chrome mediante sus opciones de prueba; no se pulsa ningún acuerdo ni se usa una cuenta Google. El script valida que hay un único emulador API 36 antes de conectar el controlador.
+
+El recorrido exige tres aperturas de la APK que lleguen al contenido de Mercados, vuelve desde segundo plano, busca Apple, abre su ficha, escribe y recarga una nota temporal, retira esa nota y comprueba la retirada tras recargar. Después vuelve mediante los enlaces de la aplicación y exige que el formulario gestionado de acceso muestre su campo de identificación. Un simple traspaso al navegador o una página sin controles no supera esta prueba.
+
+El resultado se guarda en `web-startup.json` junto a la huella de la APK y capturas del emulador. El procedimiento prueba el sitio público al que apunta la APK y conserva por separado el informe nativo. No verifica el contenido de cada gráfico externo, una sesión autenticada ni la distribución o la firma de Play. Añadir el procedimiento no acredita que haya pasado: hay que comprobar su ejecución en GitHub.
+
+Referencias: [automatización Android de Playwright](https://playwright.dev/docs/api/class-android) y [entrada de pruebas de Chromium](https://chromium.googlesource.com/chromium/src/+/main/docs/android_debugging_instructions.md).
+
 ## Fuentes oficiales consultadas el 14/10/2026
 
 - https://developer.chrome.com/docs/android/trusted-web-activity/quick-start
