@@ -4,6 +4,7 @@ Actualizado: 2 de diciembre de 2026 (Madrid). PR #45 y #51 están integradas; PR
 
 ## Revisión actual
 
+- Revisión de cuenta, contacto y privacidad: enlaces legales visibles en el registro gestionado, retirada del correo de los enlaces de ayuda y aviso sobre datos locales al cerrar sesión. Validación local: 237/237 pruebas. Soporte sigue sin configuración de envío y la cuenta real necesita una cuenta de pruebas indicada por la titular. Detalle: [REVISION-CUENTA-CONTACTO-PRIVACIDAD-2026-12-02.md](REVISION-CUENTA-CONTACTO-PRIVACIDAD-2026-12-02.md).
 - Android ya tiene un recorrido automático que supera Chrome FirstRun en un emulador desechable y comprueba Mercados, Apple, persistencia y retirada de una nota temporal y llegada al formulario de acceso. Cuenta completa, firma e instalación de Play siguen pendientes. Evidencia y límites: [REVISION-FALLOS-2026-12-02.md](REVISION-FALLOS-2026-12-02.md).
 - Una nueva corrección conserva las notas sin guardar ante cambios de otra ventana y combina las ediciones pendientes con los cambios independientes al reintentar. Las cuatro pruebas nuevas pasan; validación local actual: 233/233.
 Los puntos siguientes corresponden a las comprobaciones del 01/12:

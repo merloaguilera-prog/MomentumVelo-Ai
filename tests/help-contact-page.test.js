@@ -8,14 +8,17 @@ const test=require("node:test"),assert=require("node:assert/strict"),fs=require(
     const f={form,send,retry,draft,status,availability,requests:[],downloads:[],revoked:[],resetCount:0,
       values:{name:"Test User",email:"test@example.com",topic:"Ayuda general",message:"Consulta de prueba completa.",website:"",privacy:"on"},
       reply:{ok:true,status:200,body:{received:true,status:"accepted",id:"fixture-email-id"}}};
-    form.elements={};form.reportValidity=()=>f.valid!==false;form.querySelector=()=>send;
+    form.elements={email:{value:options.initialEmail||""}};form.reportValidity=()=>f.valid!==false;form.querySelector=()=>send;
     form.reset=()=>{f.resetCount++;f.values.message="";};
     const nodes={"[data-contact-form]":form,"[data-contact-status]":status,"[data-contact-availability]":availability,
       "[data-contact-retry]":retry,"[data-contact-draft]":draft};
     function FakeData(){this.get=name=>f.values[name];}
     class FakeBlob{constructor(parts){this.content=parts.join("");}}
     const safeURL={createObjectURL:blob=>{f.downloads.push(blob.content);return "blob:fixture-local";},revokeObjectURL:url=>f.revoked.push(url)};
-    const window={location:{search:""},setTimeout:(...args)=>setTimeout(...args),clearTimeout};f.window=window;
+    f.history=[];
+    const window={location:{search:options.search||"",hash:"#contacto"},
+      history:{replaceState(_state,_title,url){if(options.historyFailure)throw new Error("fixture-history-disabled");f.history.push(url);}},
+      setTimeout:(...args)=>setTimeout(...args),clearTimeout};f.window=window;
     vm.runInNewContext(fs.readFileSync(require.resolve("../ayuda.js"),"utf8"),{
       window,URLSearchParams,URL:safeURL,Blob:FakeBlob,FormData:FakeData,AbortController,Promise,Error,JSON,
       document:{querySelector:selector=>nodes[selector]||null,querySelectorAll:()=>[],body:{appendChild(){}},createElement:()=>({click(){},remove(){}})},
@@ -80,4 +83,21 @@ const test=require("node:test"),assert=require("node:assert/strict"),fs=require(
   test("invalid queries and empty drafts produce no transmission or download",async()=>{
     const f=await page();f.valid=false;await f.submit();assert.equal(f.requests.filter(r=>r.method==="POST").length,0);
     f.values.message=" ";f.draft.events.click();assert.equal(f.downloads.length,0);
+  });
+  test("legacy help URLs remove the email from browser history without prefilling it into the form",async()=>{
+    const f=await page({search:"?tema=cuenta&correo=legacy%40example.com",available:false});
+    assert.deepEqual(f.history,["/ayuda?tema=cuenta#contacto"]);
+    assert.equal(f.form.elements.email.value,"");
+    assert.equal(f.requests.filter(r=>r.method==="POST").length,0);
+  });
+  test("URL cleanup preserves an email entered by the visitor instead of trusting an old URL",async()=>{
+    const f=await page({search:"?correo=legacy%40example.com&tema=seguridad",initialEmail:"visitor@example.com"});
+    assert.equal(f.form.elements.email.value,"visitor@example.com");
+    assert.deepEqual(f.history,["/ayuda?tema=seguridad#contacto"]);
+  });
+  test("restricted browser history cannot block help availability or cause a legacy email to be used",async()=>{
+    const f=await page({search:"?correo=legacy%40example.com",historyFailure:true,available:false});
+    assert.equal(f.form.elements.email.value,"");
+    assert.equal(f.send.disabled,true);
+    assert.equal(f.requests.filter(r=>r.method==="GET").length,1);
   });
