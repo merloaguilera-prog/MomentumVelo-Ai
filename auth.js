@@ -186,7 +186,7 @@
         "success"
       );
       window.setTimeout(() => {
-        window.location.href = `/ayuda?tema=cuenta&correo=${encodeURIComponent(email)}#contacto`;
+        window.location.href = "/ayuda?tema=cuenta#contacto";
       }, 1400);
     });
   }

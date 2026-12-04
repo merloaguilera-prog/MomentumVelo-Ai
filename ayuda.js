@@ -68,8 +68,15 @@
     contactTopic.value = contactTopics.get(requestedTopic);
   }
 
-  const suppliedEmail = params.get("correo");
-  if (suppliedEmail && form?.elements.email) form.elements.email.value = suppliedEmail;
+  if (params.has("correo")) {
+    // Older links included a private email address. Stop using it as form data
+    // and remove it from this history entry and subsequent navigation.
+    params.delete("correo");
+    const remaining = params.toString();
+    try {
+      window.history.replaceState(null, "", `/ayuda${remaining ? `?${remaining}` : ""}${window.location.hash || ""}`);
+    } catch (_) { /* Help must remain usable when browser history is restricted. */ }
+  }
   applyFilters();
 
 if (!form) return;
