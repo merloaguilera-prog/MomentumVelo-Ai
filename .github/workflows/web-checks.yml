@@ -19,6 +19,7 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run check
       - run: npm test
+      - run: python3 android/test-build-retry.py
   android-checks:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -30,13 +31,14 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          cache: gradle
       - name: Verify the launch exception boundary
         run: python3 android/test-launcher.py
       - name: Install Android build components
         run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;35.0.0"'
       - name: Compile APK, bundle and Android lint
         working-directory: android
-        run: bash gradlew --no-daemon --console=plain assembleDebug bundleRelease lintRelease
+        run: python3 build-with-retry.py
       - name: Keep review builds and lint report
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
@@ -59,6 +61,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          cache: gradle
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: '22'
