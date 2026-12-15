@@ -17,6 +17,8 @@ test('CSV experiment preserves the reserved period and does not invent success w
   const r = runCSV(); assert.equal(r.status,0,r.stderr);
   const report = JSON.parse(r.stdout);
   assert.equal(report.data.evaluationStart,'2026-03-12');
+  assert.equal(report.fixedWindowAudit.windows.length,5);
+  assert.equal(report.fixedWindowAudit.up.precision,null);
   assert.equal(report.resolved,0); assert.equal(report.hitRate,null); assert.equal(report.profitable,null);
 });
 test('CSV experiment rejects missing volume rather than reporting zero signals as evidence', () => {

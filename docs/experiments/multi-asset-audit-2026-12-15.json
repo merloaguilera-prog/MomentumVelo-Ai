@@ -1,0 +1,2063 @@
+{
+  "status": "experimental-unvalidated",
+  "warning": "Muestra histórica antigua de ejemplo, no universo representativo. No se modifican las reglas iniciales. Sin rentabilidad ni validación prospectiva.",
+  "cases": [
+    {
+      "symbol": "AAPL",
+      "count": 506,
+      "startDate": "2015-02-17",
+      "endDate": "2017-02-16",
+      "evaluationStartDate": "2016-07-13",
+      "signalEvaluation": {
+        "status": "experimental-unvalidated",
+        "signals": [
+          {
+            "date": "2016-09-16",
+            "index": 400,
+            "close": 114.919998,
+            "direction": "up",
+            "horizon": 5,
+            "targetPercent": 3,
+            "volumeRatio": 2.045487162463278,
+            "status": "experimental",
+            "calibratedProbability": null,
+            "outcome": "miss",
+            "leadBars": null,
+            "evaluatedThrough": "2016-09-23"
+          }
+        ],
+        "resolved": 1,
+        "hits": 0,
+        "misses": 1,
+        "pending": 0,
+        "hitRate": 0,
+        "averageLeadBars": null,
+        "baselinesAtSignalDates": {
+          "alwaysUp": {
+            "hits": 0,
+            "count": 1,
+            "hitRate": 0
+          },
+          "alwaysDown": {
+            "hits": 0,
+            "count": 1,
+            "hitRate": 0
+          }
+        },
+        "profitable": null,
+        "options": {
+          "lookback": 20,
+          "horizon": 5,
+          "targetPercent": 3,
+          "proximityPercent": 1,
+          "volumeRatio": 1.5
+        }
+      },
+      "fixedWindowAudit": {
+        "status": "experimental-unvalidated",
+        "windows": [
+          {
+            "date": "2016-07-13",
+            "through": "2016-07-20",
+            "signal": null,
+            "up": {
+              "targetReached": true,
+              "leadBars": 3,
+              "classification": "falseNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2016-07-20",
+            "through": "2016-07-27",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": true,
+              "leadBars": 4,
+              "classification": "falseNegative"
+            }
+          },
+          {
+            "date": "2016-07-27",
+            "through": "2016-08-03",
+            "signal": null,
+            "up": {
+              "targetReached": true,
+              "leadBars": 3,
+              "classification": "falseNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2016-08-03",
+            "through": "2016-08-10",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2016-08-10",
+            "through": "2016-08-17",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2016-08-17",
+            "through": "2016-08-24",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2016-08-24",
+            "through": "2016-08-31",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2016-08-31",
+            "through": "2016-09-08",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2016-09-08",
+            "through": "2016-09-15",
+            "signal": null,
+            "up": {
+              "targetReached": true,
+              "leadBars": 4,
+              "classification": "falseNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2016-09-15",
+            "through": "2016-09-22",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2016-09-22",
+            "through": "2016-09-29",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2016-09-29",
+            "through": "2016-10-06",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2016-10-06",
+            "through": "2016-10-13",
+            "signal": null,
+            "up": {
+              "targetReached": true,
+              "leadBars": 4,
+              "classification": "falseNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2016-10-13",
+            "through": "2016-10-20",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2016-10-20",
+            "through": "2016-10-27",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2016-10-27",
+            "through": "2016-11-03",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": true,
+              "leadBars": 5,
+              "classification": "falseNegative"
+            }
+          },
+          {
+            "date": "2016-11-03",
+            "through": "2016-11-10",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2016-11-10",
+            "through": "2016-11-17",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2016-11-17",
+            "through": "2016-11-25",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2016-11-25",
+            "through": "2016-12-02",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2016-12-02",
+            "through": "2016-12-09",
+            "signal": null,
+            "up": {
+              "targetReached": true,
+              "leadBars": 5,
+              "classification": "falseNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2016-12-09",
+            "through": "2016-12-16",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2016-12-16",
+            "through": "2016-12-23",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2016-12-23",
+            "through": "2017-01-03",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2017-01-03",
+            "through": "2017-01-10",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2017-01-10",
+            "through": "2017-01-18",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2017-01-18",
+            "through": "2017-01-25",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2017-01-25",
+            "through": "2017-02-01",
+            "signal": null,
+            "up": {
+              "targetReached": true,
+              "leadBars": 5,
+              "classification": "falseNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2017-02-01",
+            "through": "2017-02-08",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2017-02-08",
+            "through": "2017-02-15",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          }
+        ],
+        "up": {
+          "truePositive": 0,
+          "falsePositive": 0,
+          "falseNegative": 6,
+          "trueNegative": 24,
+          "precision": null,
+          "recall": 0
+        },
+        "down": {
+          "truePositive": 0,
+          "falsePositive": 0,
+          "falseNegative": 2,
+          "trueNegative": 28,
+          "precision": null,
+          "recall": 0
+        },
+        "options": {
+          "lookback": 20,
+          "horizon": 5,
+          "targetPercent": 3,
+          "proximityPercent": 1,
+          "volumeRatio": 1.5
+        },
+        "interpretation": "Ventanas futuras fijas, no todos los giros del mercado. Cierres diarios, sin rentabilidad ni probabilidad calibrada."
+      }
+    },
+    {
+      "symbol": "ORCL",
+      "count": 754,
+      "startDate": "2012-01-03",
+      "endDate": "2014-12-31",
+      "evaluationStartDate": "2014-02-07",
+      "signalEvaluation": {
+        "status": "experimental-unvalidated",
+        "signals": [
+          {
+            "date": "2014-06-19",
+            "index": 618,
+            "close": 42.509998,
+            "direction": "up",
+            "horizon": 5,
+            "targetPercent": 3,
+            "volumeRatio": 2.4566427228771124,
+            "status": "experimental",
+            "calibratedProbability": null,
+            "outcome": "miss",
+            "leadBars": null,
+            "evaluatedThrough": "2014-06-26"
+          },
+          {
+            "date": "2014-09-18",
+            "index": 681,
+            "close": 41.549999,
+            "direction": "up",
+            "horizon": 5,
+            "targetPercent": 3,
+            "volumeRatio": 2.3491473468474386,
+            "status": "experimental",
+            "calibratedProbability": null,
+            "outcome": "miss",
+            "leadBars": null,
+            "evaluatedThrough": "2014-09-25"
+          }
+        ],
+        "resolved": 2,
+        "hits": 0,
+        "misses": 2,
+        "pending": 0,
+        "hitRate": 0,
+        "averageLeadBars": null,
+        "baselinesAtSignalDates": {
+          "alwaysUp": {
+            "hits": 0,
+            "count": 2,
+            "hitRate": 0
+          },
+          "alwaysDown": {
+            "hits": 2,
+            "count": 2,
+            "hitRate": 1
+          }
+        },
+        "profitable": null,
+        "options": {
+          "lookback": 20,
+          "horizon": 5,
+          "targetPercent": 3,
+          "proximityPercent": 1,
+          "volumeRatio": 1.5
+        }
+      },
+      "fixedWindowAudit": {
+        "status": "experimental-unvalidated",
+        "windows": [
+          {
+            "date": "2014-02-07",
+            "through": "2014-02-14",
+            "signal": null,
+            "up": {
+              "targetReached": true,
+              "leadBars": 4,
+              "classification": "falseNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2014-02-14",
+            "through": "2014-02-24",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2014-02-24",
+            "through": "2014-03-03",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2014-03-03",
+            "through": "2014-03-10",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2014-03-10",
+            "through": "2014-03-17",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": true,
+              "leadBars": 3,
+              "classification": "falseNegative"
+            }
+          },
+          {
+            "date": "2014-03-17",
+            "through": "2014-03-24",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2014-03-24",
+            "through": "2014-03-31",
+            "signal": null,
+            "up": {
+              "targetReached": true,
+              "leadBars": 4,
+              "classification": "falseNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2014-03-31",
+            "through": "2014-04-07",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": true,
+              "leadBars": 5,
+              "classification": "falseNegative"
+            }
+          },
+          {
+            "date": "2014-04-07",
+            "through": "2014-04-14",
+            "signal": null,
+            "up": {
+              "targetReached": true,
+              "leadBars": 2,
+              "classification": "falseNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2014-04-14",
+            "through": "2014-04-22",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2014-04-22",
+            "through": "2014-04-29",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2014-04-29",
+            "through": "2014-05-06",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2014-05-06",
+            "through": "2014-05-13",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2014-05-13",
+            "through": "2014-05-20",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2014-05-20",
+            "through": "2014-05-28",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2014-05-28",
+            "through": "2014-06-04",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2014-06-04",
+            "through": "2014-06-11",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2014-06-11",
+            "through": "2014-06-18",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2014-06-18",
+            "through": "2014-06-25",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": true,
+              "leadBars": 2,
+              "classification": "falseNegative"
+            }
+          },
+          {
+            "date": "2014-06-25",
+            "through": "2014-07-02",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2014-07-02",
+            "through": "2014-07-10",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2014-07-10",
+            "through": "2014-07-17",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2014-07-17",
+            "through": "2014-07-24",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2014-07-24",
+            "through": "2014-07-31",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2014-07-31",
+            "through": "2014-08-07",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2014-08-07",
+            "through": "2014-08-14",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2014-08-14",
+            "through": "2014-08-21",
+            "signal": null,
+            "up": {
+              "targetReached": true,
+              "leadBars": 5,
+              "classification": "falseNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2014-08-21",
+            "through": "2014-08-28",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2014-08-28",
+            "through": "2014-09-05",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2014-09-05",
+            "through": "2014-09-12",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2014-09-12",
+            "through": "2014-09-19",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2014-09-19",
+            "through": "2014-09-26",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2014-09-26",
+            "through": "2014-10-03",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2014-10-03",
+            "through": "2014-10-10",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2014-10-10",
+            "through": "2014-10-17",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2014-10-17",
+            "through": "2014-10-24",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2014-10-24",
+            "through": "2014-10-31",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2014-10-31",
+            "through": "2014-11-07",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2014-11-07",
+            "through": "2014-11-14",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2014-11-14",
+            "through": "2014-11-21",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2014-11-21",
+            "through": "2014-12-01",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2014-12-01",
+            "through": "2014-12-08",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2014-12-08",
+            "through": "2014-12-15",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": true,
+              "leadBars": 4,
+              "classification": "falseNegative"
+            }
+          },
+          {
+            "date": "2014-12-15",
+            "through": "2014-12-22",
+            "signal": null,
+            "up": {
+              "targetReached": true,
+              "leadBars": 3,
+              "classification": "falseNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2014-12-22",
+            "through": "2014-12-30",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          }
+        ],
+        "up": {
+          "truePositive": 0,
+          "falsePositive": 0,
+          "falseNegative": 5,
+          "trueNegative": 40,
+          "precision": null,
+          "recall": 0
+        },
+        "down": {
+          "truePositive": 0,
+          "falsePositive": 0,
+          "falseNegative": 4,
+          "trueNegative": 41,
+          "precision": null,
+          "recall": 0
+        },
+        "options": {
+          "lookback": 20,
+          "horizon": 5,
+          "targetPercent": 3,
+          "proximityPercent": 1,
+          "volumeRatio": 1.5
+        },
+        "interpretation": "Ventanas futuras fijas, no todos los giros del mercado. Cierres diarios, sin rentabilidad ni probabilidad calibrada."
+      }
+    },
+    {
+      "symbol": "YHOO",
+      "count": 754,
+      "startDate": "2012-01-03",
+      "endDate": "2014-12-31",
+      "evaluationStartDate": "2014-02-07",
+      "signalEvaluation": {
+        "status": "experimental-unvalidated",
+        "signals": [
+          {
+            "date": "2014-09-15",
+            "index": 678,
+            "close": 42.549999,
+            "direction": "up",
+            "horizon": 5,
+            "targetPercent": 3,
+            "volumeRatio": 2.909274777585415,
+            "status": "experimental",
+            "calibratedProbability": null,
+            "outcome": "miss",
+            "leadBars": null,
+            "evaluatedThrough": "2014-09-22"
+          }
+        ],
+        "resolved": 1,
+        "hits": 0,
+        "misses": 1,
+        "pending": 0,
+        "hitRate": 0,
+        "averageLeadBars": null,
+        "baselinesAtSignalDates": {
+          "alwaysUp": {
+            "hits": 0,
+            "count": 1,
+            "hitRate": 0
+          },
+          "alwaysDown": {
+            "hits": 1,
+            "count": 1,
+            "hitRate": 1
+          }
+        },
+        "profitable": null,
+        "options": {
+          "lookback": 20,
+          "horizon": 5,
+          "targetPercent": 3,
+          "proximityPercent": 1,
+          "volumeRatio": 1.5
+        }
+      },
+      "fixedWindowAudit": {
+        "status": "experimental-unvalidated",
+        "windows": [
+          {
+            "date": "2014-02-07",
+            "through": "2014-02-14",
+            "signal": null,
+            "up": {
+              "targetReached": true,
+              "leadBars": 2,
+              "classification": "falseNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2014-02-14",
+            "through": "2014-02-24",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2014-02-24",
+            "through": "2014-03-03",
+            "signal": null,
+            "up": {
+              "targetReached": true,
+              "leadBars": 4,
+              "classification": "falseNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2014-03-03",
+            "through": "2014-03-10",
+            "signal": null,
+            "up": {
+              "targetReached": true,
+              "leadBars": 1,
+              "classification": "falseNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2014-03-10",
+            "through": "2014-03-17",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2014-03-17",
+            "through": "2014-03-24",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": true,
+              "leadBars": 3,
+              "classification": "falseNegative"
+            }
+          },
+          {
+            "date": "2014-03-24",
+            "through": "2014-03-31",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": true,
+              "leadBars": 2,
+              "classification": "falseNegative"
+            }
+          },
+          {
+            "date": "2014-03-31",
+            "through": "2014-04-07",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": true,
+              "leadBars": 4,
+              "classification": "falseNegative"
+            }
+          },
+          {
+            "date": "2014-04-07",
+            "through": "2014-04-14",
+            "signal": null,
+            "up": {
+              "targetReached": true,
+              "leadBars": 2,
+              "classification": "falseNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2014-04-14",
+            "through": "2014-04-22",
+            "signal": null,
+            "up": {
+              "targetReached": true,
+              "leadBars": 2,
+              "classification": "falseNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2014-04-22",
+            "through": "2014-04-29",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": true,
+              "leadBars": 3,
+              "classification": "falseNegative"
+            }
+          },
+          {
+            "date": "2014-04-29",
+            "through": "2014-05-06",
+            "signal": null,
+            "up": {
+              "targetReached": true,
+              "leadBars": 4,
+              "classification": "falseNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2014-05-06",
+            "through": "2014-05-13",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": true,
+              "leadBars": 1,
+              "classification": "falseNegative"
+            }
+          },
+          {
+            "date": "2014-05-13",
+            "through": "2014-05-20",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2014-05-20",
+            "through": "2014-05-28",
+            "signal": null,
+            "up": {
+              "targetReached": true,
+              "leadBars": 3,
+              "classification": "falseNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2014-05-28",
+            "through": "2014-06-04",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2014-06-04",
+            "through": "2014-06-11",
+            "signal": null,
+            "up": {
+              "targetReached": true,
+              "leadBars": 2,
+              "classification": "falseNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2014-06-11",
+            "through": "2014-06-18",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": true,
+              "leadBars": 3,
+              "classification": "falseNegative"
+            }
+          },
+          {
+            "date": "2014-06-18",
+            "through": "2014-06-25",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": true,
+              "leadBars": 3,
+              "classification": "falseNegative"
+            }
+          },
+          {
+            "date": "2014-06-25",
+            "through": "2014-07-02",
+            "signal": null,
+            "up": {
+              "targetReached": true,
+              "leadBars": 2,
+              "classification": "falseNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2014-07-02",
+            "through": "2014-07-10",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": true,
+              "leadBars": 3,
+              "classification": "falseNegative"
+            }
+          },
+          {
+            "date": "2014-07-10",
+            "through": "2014-07-17",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": true,
+              "leadBars": 4,
+              "classification": "falseNegative"
+            }
+          },
+          {
+            "date": "2014-07-17",
+            "through": "2014-07-24",
+            "signal": null,
+            "up": {
+              "targetReached": true,
+              "leadBars": 4,
+              "classification": "falseNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2014-07-24",
+            "through": "2014-07-31",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2014-07-31",
+            "through": "2014-08-07",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2014-08-07",
+            "through": "2014-08-14",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2014-08-14",
+            "through": "2014-08-21",
+            "signal": null,
+            "up": {
+              "targetReached": true,
+              "leadBars": 3,
+              "classification": "falseNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2014-08-21",
+            "through": "2014-08-28",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2014-08-28",
+            "through": "2014-09-05",
+            "signal": null,
+            "up": {
+              "targetReached": true,
+              "leadBars": 5,
+              "classification": "falseNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2014-09-05",
+            "through": "2014-09-12",
+            "signal": null,
+            "up": {
+              "targetReached": true,
+              "leadBars": 1,
+              "classification": "falseNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2014-09-12",
+            "through": "2014-09-19",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": true,
+              "leadBars": 5,
+              "classification": "falseNegative"
+            }
+          },
+          {
+            "date": "2014-09-19",
+            "through": "2014-09-26",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": true,
+              "leadBars": 1,
+              "classification": "falseNegative"
+            }
+          },
+          {
+            "date": "2014-09-26",
+            "through": "2014-10-03",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2014-10-03",
+            "through": "2014-10-10",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": true,
+              "leadBars": 5,
+              "classification": "falseNegative"
+            }
+          },
+          {
+            "date": "2014-10-10",
+            "through": "2014-10-17",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": true,
+              "leadBars": 1,
+              "classification": "falseNegative"
+            }
+          },
+          {
+            "date": "2014-10-17",
+            "through": "2014-10-24",
+            "signal": null,
+            "up": {
+              "targetReached": true,
+              "leadBars": 2,
+              "classification": "falseNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2014-10-24",
+            "through": "2014-10-31",
+            "signal": null,
+            "up": {
+              "targetReached": true,
+              "leadBars": 2,
+              "classification": "falseNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2014-10-31",
+            "through": "2014-11-07",
+            "signal": null,
+            "up": {
+              "targetReached": true,
+              "leadBars": 3,
+              "classification": "falseNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2014-11-07",
+            "through": "2014-11-14",
+            "signal": null,
+            "up": {
+              "targetReached": true,
+              "leadBars": 3,
+              "classification": "falseNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2014-11-14",
+            "through": "2014-11-21",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2014-11-21",
+            "through": "2014-12-01",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2014-12-01",
+            "through": "2014-12-08",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2014-12-08",
+            "through": "2014-12-15",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2014-12-15",
+            "through": "2014-12-22",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          },
+          {
+            "date": "2014-12-22",
+            "through": "2014-12-30",
+            "signal": null,
+            "up": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            },
+            "down": {
+              "targetReached": false,
+              "leadBars": null,
+              "classification": "trueNegative"
+            }
+          }
+        ],
+        "up": {
+          "truePositive": 0,
+          "falsePositive": 0,
+          "falseNegative": 17,
+          "trueNegative": 28,
+          "precision": null,
+          "recall": 0
+        },
+        "down": {
+          "truePositive": 0,
+          "falsePositive": 0,
+          "falseNegative": 13,
+          "trueNegative": 32,
+          "precision": null,
+          "recall": 0
+        },
+        "options": {
+          "lookback": 20,
+          "horizon": 5,
+          "targetPercent": 3,
+          "proximityPercent": 1,
+          "volumeRatio": 1.5
+        },
+        "interpretation": "Ventanas futuras fijas, no todos los giros del mercado. Cierres diarios, sin rentabilidad ni probabilidad calibrada."
+      }
+    }
+  ]
+}
