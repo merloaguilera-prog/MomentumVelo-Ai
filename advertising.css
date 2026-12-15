@@ -1,0 +1,5 @@
+[data-sponsored-placement][hidden]{display:none!important}
+[data-sponsored-placement]{max-width:1100px;margin:24px auto;padding:20px;border:1px solid #337774;border-radius:14px;background:#07121d;color:#cedbdf}
+[data-sponsored-placement] p:first-child{font-size:.75rem;letter-spacing:.08em;text-transform:uppercase}
+[data-sponsored-placement] a{color:#69ffe0;font-weight:700;text-decoration:underline}
+[data-sponsored-placement] a:focus-visible{outline:3px solid white;outline-offset:4px}

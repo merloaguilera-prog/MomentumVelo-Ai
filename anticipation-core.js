@@ -23,6 +23,8 @@
         || (r.volume != null && (!Number.isFinite(r.volume) || r.volume < 0))
         || (i > 0 && r.date <= rows[i - 1].date)) throw Error('Fechas únicas ordenadas y precios positivos requeridos.');
     });
+    if (rows.length && !Number.isFinite(Math.max(...rows.map(r => r.close)) / Math.min(...rows.map(r => r.close)) * 100))
+      throw Error('Escala de precios fuera de rango.');
   }
   function candidate(rows, index, o) {
     if (index < o.lookback) return null;
