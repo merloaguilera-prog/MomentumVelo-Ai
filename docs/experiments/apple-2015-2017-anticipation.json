@@ -1,0 +1,53 @@
+{
+  "warning": "Experimento sin validación predictiva. No es una estrategia de inversión ni acredita rentabilidad. No ajustar parámetros después de ver esta evaluación.",
+  "data": {
+    "symbol": null,
+    "count": 506,
+    "firstDate": "2015-02-17",
+    "lastDate": "2017-02-16",
+    "evaluationStart": "2016-07-13"
+  },
+  "status": "experimental-unvalidated",
+  "signals": [
+    {
+      "date": "2016-09-16",
+      "index": 400,
+      "close": 114.919998,
+      "direction": "up",
+      "horizon": 5,
+      "targetPercent": 3,
+      "volumeRatio": 2.045487162463278,
+      "status": "experimental",
+      "calibratedProbability": null,
+      "outcome": "miss",
+      "leadBars": null,
+      "evaluatedThrough": "2016-09-23"
+    }
+  ],
+  "resolved": 1,
+  "hits": 0,
+  "misses": 1,
+  "pending": 0,
+  "hitRate": 0,
+  "averageLeadBars": null,
+  "baselinesAtSignalDates": {
+    "alwaysUp": {
+      "hits": 0,
+      "count": 1,
+      "hitRate": 0
+    },
+    "alwaysDown": {
+      "hits": 0,
+      "count": 1,
+      "hitRate": 0
+    }
+  },
+  "profitable": null,
+  "options": {
+    "lookback": 20,
+    "horizon": 5,
+    "targetPercent": 3,
+    "proximityPercent": 1,
+    "volumeRatio": 1.5
+  }
+}
