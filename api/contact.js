@@ -26,7 +26,10 @@ const { createHash } = require("node:crypto");
     if (String(headers["content-type"] || "").split(";")[0].trim().toLowerCase() !== "application/json") {
       return res.status(415).json({ error: "Envía la consulta desde el formulario de ayuda." });
     }
-    const body = req.body || {};
+    const body = req.body;
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return res.status(400).json({ error: "Envía una consulta válida." });
+    }
     if (text(body.website)) return res.status(200).json({ received: false, ignored: true });
     const name=text(body.name), email=text(body.email).toLowerCase(), topic=text(body.topic), message=text(body.message);
     if (name.length<2 || name.length>80 || !validEmail(email) || email.length>180 || topic.length>80
