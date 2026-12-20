@@ -7,11 +7,18 @@ function executionAudit(rows, latest, options={lookback:20,horizon:5,targetPerce
   const results=Object.fromEntries(names.map(n=>[n,{up:{tp:0,fp:0,fn:0,tn:0},down:{tp:0,fp:0,fn:0,tn:0},trades:0,grossSum:0,netSum:costs.map(()=>0)}]));
   let windows=0;
   for(let i=Math.max(start,options.lookback);i+options.horizon<rows.length;i+=options.horizon){
-    const past=rows.slice(0,i+1), entry=rows[i+1].open, exit=rows[i+options.horizon].close;
+    // The research callback receives only its own copy of the historical
+    // market rows and configuration; it must not change later audit windows.
+    const past=rows.slice(0,i+1).map(r=>({...r})), entry=rows[i+1].open, exit=rows[i+options.horizon].close;
     const returns=rows.slice(i+1,i+options.horizon+1).map(r=>r.close/entry-1);
     const actual={up:returns.some(x=>x>=options.targetPercent/100),down:returns.some(x=>-x>=options.targetPercent/100)};
     const m=Math.sign(rows[i].close-rows[i-3].close);
-    const predictions={candidate:latest(past,options)?.direction??null,momentum3:m>0?'up':m<0?'down':null,alwaysUp:'up',alwaysDown:'down',noSignal:null};
+    const signal=latest(past,{...options});
+    const direction=signal==null?null:signal.direction;
+    // Only null/undefined means no signal. Malformed results would skew
+    // precision/recall, so stop instead of silently treating them as misses.
+    if(signal!=null&&direction!=='up'&&direction!=='down')throw Error('Invalid candidate signal: expected up, down or no signal');
+    const predictions={candidate:direction,momentum3:m>0?'up':m<0?'down':null,alwaysUp:'up',alwaysDown:'down',noSignal:null};
     windows++;
     for(const n of names){
       const p=predictions[n], s=results[n];
