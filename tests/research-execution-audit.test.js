@@ -102,3 +102,55 @@ test('actual experimental candidate integrates with evaluator using synthetic vo
   assert.equal(report.results.candidate.trades, 1);
   assert.equal(report.results.candidate.down.fn, 1);
 });
+
+test('fixed volume and volatility regimes classify using known signal-date data', () => {
+  const rows = fixture();
+  rows[5].volume = 2000; // 2x preceding mean; first window has flat past prices.
+  const report = executionAudit(rows, () => ({ direction: 'up' }), opts, 5);
+  assert.deepEqual(report.regimeThresholds, { relativeVolume: 1.5, dailyLogReturnStdDev: .02 });
+  assert.equal(report.regimes.volume.elevated.windows, 1);
+  assert.equal(report.regimes.volume.elevated.results.candidate.up.tp, 1);
+  assert.equal(report.regimes.volume.belowThreshold.results.candidate.up.fp, 1);
+  assert.equal(report.regimes.volatility.belowThreshold.results.candidate.up.tp, 1);
+  assert.equal(report.regimes.volatility.elevated.results.candidate.up.fp, 1);
+});
+
+test('each regime dimension partitions windows and reproduces all aggregate accounting', () => {
+  const report = executionAudit(fixture(), () => ({ direction: 'down' }), opts, 5);
+  for (const dimension of Object.values(report.regimes)) {
+    const groups = Object.values(dimension);
+    const sum = fn => groups.reduce((s, g) => s + fn(g), 0);
+    assert.equal(sum(g => g.windows), report.windows);
+    for (const [name, expected] of Object.entries(report.results)) {
+      for (const direction of ['up', 'down']) {
+        for (const key of ['tp', 'fp', 'fn', 'tn']) {
+          assert.equal(sum(g => g.results[name][direction][key]), expected[direction][key]);
+        }
+      }
+      assert.equal(sum(g => g.results[name].trades), expected.trades);
+      assert.ok(Math.abs(sum(g => g.results[name].grossSum) - expected.grossSum) < 1e-12);
+      expected.netSum.forEach((value, j) => assert.ok(Math.abs(sum(g => g.results[name].netSum[j]) - value) < 1e-12));
+    }
+  }
+});
+
+test('future price and volume changes cannot alter the origin regime assignment', () => {
+  const original = fixture().slice(0, 8);
+  const changed = original.map((r, i) => i > 5 ? { ...r, close: 500, volume: 1000000 } : r);
+  const a = executionAudit(original, () => null, opts, 5);
+  const b = executionAudit(changed, () => null, opts, 5);
+  const counts = r => Object.values(r.regimes).map(dim => Object.values(dim).map(g => g.windows));
+  assert.deepEqual(counts(a), counts(b));
+  assert.notDeepEqual(a.results, b.results);
+});
+
+test('zero reference volume and empty strata are explicitly unavailable, not successes', () => {
+  const rows = fixture();
+  rows.slice(0, 5).forEach(r => { r.volume = 0; });
+  rows[7].volume = 100;
+  const report = executionAudit(rows, () => null, opts, 5);
+  assert.equal(report.regimes.volume.unavailable.windows, 1);
+  assert.equal(report.regimes.volume.elevated.windows, 0);
+  assert.equal(report.regimes.volume.elevated.results.candidate.up.precision, null);
+  assert.equal(report.regimes.volume.elevated.results.candidate.up.recall, null);
+});
