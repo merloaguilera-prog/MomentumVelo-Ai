@@ -10,8 +10,13 @@ module.exports = async function handler(req, res) {
 
   const publishableKey = clerkKeys().publishableKey || "";
   const secretKey = clerkKeys().secretKey || "";
-  if (Boolean(publishableKey) !== Boolean(secretKey)
-      || (process.env.CLERK_USE_PROXY === "false" && (!publishableKey || !secretKey))) {
+  // A missing hosted configuration is an outage, not an invitation to create
+  // a local account. A developer must explicitly opt in to the local demo.
+  const localDemoAllowed = process.env.MOMENTUM_LOCAL_DEMO === "true"
+    && (!process.env.VERCEL_ENV || process.env.VERCEL_ENV === "development")
+    && process.env.NODE_ENV !== "production" && process.env.CLERK_USE_PROXY !== "false"
+    && !publishableKey && !secretKey;
+  if ((!publishableKey || !secretKey) && !localDemoAllowed) {
     return res.status(503).json({ error: "La configuración de acceso seguro está incompleta." });
   }
   if (publishableKey && secretKey) {
@@ -31,6 +36,7 @@ module.exports = async function handler(req, res) {
     enabled: Boolean(publishableKey && secretKey),
     publishableKey: publishableKey || null,
     proxyEnabled: process.env.CLERK_USE_PROXY !== "false",
-    premiumSalesEnabled
+    premiumSalesEnabled,
+    demoAllowed: localDemoAllowed
   });
 };

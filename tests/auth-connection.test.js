@@ -191,8 +191,8 @@ test('a stalled connection reaches an actionable error instead of waiting foreve
   assert.equal(page.timers.size, 0);
 });
 
-test('only explicitly disabled Clerk allows the local demo', async () => {
-  const page = browser({ config: { enabled: false, publishableKey: null } });
+test('only explicit local demo opt-in on loopback allows the demo', async () => {
+  const page = browser({ origin: 'http://localhost:3000', config: { enabled: false, publishableKey: null, demoAllowed: true } });
   assert.equal(await page.window.MomentumVeloAuthReady, 'demo');
   assert.equal(page.nodes['[data-auth-view]'].hidden, false);
   assert.equal(page.nodes['[data-auth-connection]'].hidden, true);
@@ -259,21 +259,23 @@ test('a missing auth provider cannot enable local signup', async () => {
 });
 
 test('auth config rejects either missing key and never returns the secret', async () => {
-  const previous = [process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY, process.env.CLERK_SECRET_KEY];
+  const previous = { ...process.env };
   try {
-    for (const [publicKey, secretKey, expectedCode] of [[publishableKey, '', 503], ['', 'sk_test_secret', 503], [publishableKey, 'sk_live_fixture', 200], ['', '', 200]]) {
+    delete process.env.MOMENTUM_LOCAL_DEMO;
+    delete process.env.CLERK_USE_PROXY;
+    for (const [publicKey, secretKey, expectedCode] of [[publishableKey, '', 503], ['', 'sk_test_secret', 503], [publishableKey, 'sk_live_fixture', 200], ['', '', 503]]) {
       process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY = publicKey;
       process.env.CLERK_SECRET_KEY = secretKey;
       const res = { status(code) { this.code = code; return this; }, json(body) { this.body = body; }, setHeader() {} };
       await authConfig({ method: 'GET' }, res);
       assert.equal(res.code, expectedCode);
       assert.equal(JSON.stringify(res.body).includes('sk_test_secret'), false);
-      if (expectedCode === 200) assert.equal(res.body.enabled, Boolean(publicKey && secretKey));
+      if (expectedCode === 200) {
+        assert.equal(res.body.enabled, Boolean(publicKey && secretKey));
+        assert.equal(res.body.demoAllowed, false);
+      }
     }
-  } finally {
-    const names = ['NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY', 'CLERK_SECRET_KEY'];
-    names.forEach((name, index) => { if (previous[index] === undefined) delete process.env[name]; else process.env[name] = previous[index]; });
-  }
+  } finally { process.env = previous; }
 });
 
 
@@ -333,6 +335,8 @@ test('direct SDK loading rejects untrusted or malformed domains before loading a
 test('public config enables direct Clerk only with an explicit false proxy flag', async () => {
   const previous = { ...process.env };
   try {
+    process.env.CLERK_SECRET_KEY = 'sk_live_legacy_fixture';
+    process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY = publishableKey;
     for (const flag of ['true', '', 'false']) {
       process.env.CLERK_USE_PROXY = flag;
       process.env.MOMENTUM_CLERK_SECRET_KEY = 'sk_live_direct_fixture';
@@ -461,4 +465,53 @@ test('a synchronous mount error also cleans up and leaves an actionable form err
   assert.equal(page.timers.size, 0);
   assert.deepEqual(page.unmounted, ['login']);
   assert.doesNotMatch(page.nodes['[data-auth-connection-message]'].textContent, /vendor render failure/);
+});
+
+
+test('hosted or ambiguous demo responses cannot create accounts or read local storage', async () => {
+  for (const origin of ['https://momentumvelo.app', 'https://www.momentumvelo.app', 'https://momentum-velo.vercel.app', 'https://preview.vercel.app', 'http://localhost.evil.example', 'http://127.0.0.1.evil.example']) {
+    const page = browser({ origin, config: { enabled: false, publishableKey: null, demoAllowed: true } });
+    assert.equal(await page.window.MomentumVeloAuthReady, 'unavailable');
+    await vm.runInContext(localAuthSource, page.context);
+    vm.runInContext(headerSource, page.context);
+    await Promise.resolve();
+    assert.equal(page.nodes['[data-auth-view]'].hidden, true);
+    assert.equal(page.scripts.length, 0);
+    assert.equal(page.storageReads, 0);
+    assert.equal(page.storageWrites, 0);
+  }
+  const stale = browser({ origin: 'http://localhost:3000', config: { enabled: false, publishableKey: null } });
+  assert.equal(await stale.window.MomentumVeloAuthReady, 'unavailable');
+});
+
+test('server denies missing credentials in production and preview even with accidental demo flag', async () => {
+  const previous = { ...process.env };
+  try {
+    for (const key of ['CLERK_SECRET_KEY', 'NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY', 'CLERK_USE_PROXY', 'NODE_ENV', 'VERCEL_ENV']) delete process.env[key];
+    process.env.MOMENTUM_LOCAL_DEMO = 'true';
+    for (const env of ['production', 'preview']) {
+      process.env.VERCEL_ENV = env;
+      const res = { setHeader() {}, status(code) { this.code = code; return this; }, json(body) { this.body = body; } };
+      await authConfig({ method: 'GET' }, res);
+      assert.equal(res.code, 503);
+      assert.equal(res.body.demoAllowed, undefined);
+    }
+    process.env.VERCEL_ENV = 'development';
+    for (const [nodeEnv, proxy, expected] of [['production', 'true', 503], ['development', 'false', 503], ['development', 'true', 200]]) {
+      process.env.NODE_ENV = nodeEnv;
+      process.env.CLERK_USE_PROXY = proxy;
+      const res = { setHeader() {}, status(code) { this.code = code; return this; }, json(body) { this.body = body; } };
+      await authConfig({ method: 'GET' }, res);
+      assert.equal(res.code, expected);
+      if (expected === 200) {
+        assert.equal(res.body.demoAllowed, true);
+        assert.equal(res.body.enabled, false);
+        assert.equal(res.body.premiumSalesEnabled, false);
+      }
+    }
+    process.env.CLERK_SECRET_KEY = 'sk_test_partial';
+    const res = { setHeader() {}, status(code) { this.code = code; return this; }, json(body) { this.body = body; } };
+    await authConfig({ method: 'GET' }, res);
+    assert.equal(res.code, 503);
+  } finally { process.env = previous; }
 });
