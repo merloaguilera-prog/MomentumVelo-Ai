@@ -3,6 +3,10 @@
   const $ = id => document.getElementById(id), core = window.MomentumLiveRadar;
   const quotes = new Map(), series = new Map(), cards = new Map(), products = core.PRODUCTS;
   const names = { "BTC-USD": "Bitcoin", "ETH-USD": "Ethereum", "SOL-USD": "Solana" };
+  const historyControls = ["radar-history-controls", "radar-history-asset", "radar-history-direction",
+    "radar-history-export", "radar-history-clear", "radar-history-status"].every(id => $(id));
+  // Older cached pages can still use the original session list.
+  const history = historyControls && window.MomentumRadarHistory ? window.MomentumRadarHistory.create() : null;
   let engine = null, feedState = 'paused', paintTimer = null, windowSeconds = 60, confirmationMs = 0;
   const periodLabel = () => windowSeconds === 60 ? '1 min' : `${windowSeconds / 60} min`;
   const money = value => value.toLocaleString("es-ES", { style: "currency", currency: "USD", maximumFractionDigits: 2 });
@@ -73,14 +77,69 @@
     return true;
   }
   const feed = window.MomentumRadarFeed.create({ products, onMessage: receive, onState: connectionState });
-  function alert(signal) {
-    const text = `${names[signal.product]} · ${signal.direction === "up" ? "Subida" : "Caída"} ${signal.change.toFixed(2)} % · ${stamp(signal.time)} · ${money(signal.price)} · comparación de ${signal.windowSeconds / 60} min desde ${stamp(signal.baselineTime)} · umbral ${signal.threshold} % · confirmación ${signal.confirmationMs / 1000} s`;
+  function signalText(signal) {
+    return `${names[signal.product]} · ${signal.direction === "up" ? "Subida" : "Caída"} ${signal.change.toFixed(2)} % · ${stamp(signal.time)} · ${money(signal.price)} · comparación de ${signal.windowSeconds / 60} min desde ${stamp(signal.baselineTime)} · umbral ${signal.threshold} % · confirmación ${signal.confirmationMs / 1000} s`;
+  }
+  function signalRow(signal) {
     const row = document.createElement("li"); row.className = `detector-signal ${signal.direction}`;
-    const label = document.createElement("p"); label.textContent = text;
+    const label = document.createElement("p"); label.textContent = signalText(signal);
     const link = document.createElement("a"); link.href = `/mercados?activo=${encodeURIComponent("COINBASE:" + signal.product.replace("-", ""))}#cotizacion`; link.textContent = "Revisar activo →";
-    row.append(label, link); $("radar-signals").prepend(row);
-    while ($("radar-signals").children.length > 20) $("radar-signals").lastElementChild.remove();
-    $("radar-empty").hidden = true; $("radar-alert").textContent = text;
+    row.append(label, link);
+    return row;
+  }
+  function historyFilter() {
+    return [$("radar-history-asset").value, $("radar-history-direction").value];
+  }
+  function renderHistory() {
+    const rows = history.list(...historyFilter());
+    $("radar-signals").replaceChildren(...rows.map(signalRow));
+    $("radar-empty").hidden = rows.length > 0;
+    $("radar-empty").textContent = history.size() ? "No hay movimientos que coincidan con el filtro." : "No hay movimientos detectados.";
+    $("radar-history-status").textContent = `${rows.length} de ${history.size()} avisos de esta visita.`;
+    $("radar-history-export").disabled = !rows.length;
+    $("radar-history-clear").disabled = !history.size();
+  }
+  function exportHistory() {
+    if (!history.list(...historyFilter()).length) return;
+    let url = null, anchor = null;
+    try {
+      url = URL.createObjectURL(new Blob([history.csv(...historyFilter())], { type: "text/csv;charset=utf-8" }));
+      anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = "momentumvelo-movimientos-observados.csv";
+      anchor.hidden = true;
+      document.body.append(anchor);
+      anchor.click();
+      $("radar-history-status").textContent = "Descarga de avisos filtrados solicitada.";
+    } catch (_) {
+      $("radar-history-status").textContent = "No se pudo iniciar la descarga. El historial sigue disponible.";
+    } finally {
+      if (anchor) anchor.remove();
+      if (url) setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+  }
+  function alert(signal) {
+    if (history) {
+      if (!history.add(signal)) return;
+      renderHistory();
+    } else {
+      $("radar-signals").prepend(signalRow(signal));
+      while ($("radar-signals").children.length > 20) $("radar-signals").lastElementChild.remove();
+      $("radar-empty").hidden = true;
+    }
+    $("radar-alert").textContent = signalText(signal);
+  }
+  if (history) {
+    $("radar-history-controls").hidden = false;
+    $("radar-history-asset").addEventListener("change", renderHistory);
+    $("radar-history-direction").addEventListener("change", renderHistory);
+    $("radar-history-export").addEventListener("click", exportHistory);
+    $("radar-history-clear").addEventListener("click", () => {
+      history.clear();
+      $("radar-alert").textContent = "";
+      renderHistory();
+    });
+    renderHistory();
   }
   $('radar-start').addEventListener('click', () => {
     if (document.hidden || $('radar-start').disabled) return;
