@@ -5,6 +5,7 @@ const path = require('node:path');
 const { createHash } = require('node:crypto');
 const { latest, defaults } = require('../anticipation-core.js');
 const { auditOffsets } = require('./research-execution-offsets.cjs');
+const { adaptiveDecision, ADAPTIVE } = require('./research-adaptive-candidate.cjs');
 
 const COSTS = Object.freeze([0, 10, 25, 50]);
 const MAX_ROWS = 10000;
@@ -101,12 +102,21 @@ function reportManifest(filename, today = new Date().toISOString().slice(0, 10))
     requireValue(start >= defaults.lookback && rows.length - start - 1 >= 30,
       'Need full prehistory and at least 30 future rows after the first reserved origin: ' + asset.symbol);
     const audit = auditOffsets(rows, latest, { ...defaults }, start, [...COSTS]);
+    const reasons = Array.from({ length: defaults.horizon }, () => ({}));
+    const adaptiveAudit = auditOffsets(rows, (past, options) => {
+      const decision = adaptiveDecision(past, options);
+      const offset = (past.length - 1 - start) % defaults.horizon;
+      reasons[offset][decision.reason] = (reasons[offset][decision.reason] || 0) + 1;
+      return decision.direction === null ? null : decision;
+    }, { ...defaults }, start, [...COSTS]);
     return {
       symbol: asset.symbol, sha256: asset.sha256, source: asset.source, permissionDeclaration: asset.permission,
       priceBasis: asset.priceBasis, rows: rows.length, firstDate: rows[0].date, lastDate: rows.at(-1).date,
       actualEvaluationStart: rows[start].date,
       primaryOffset: 0,
-      ...audit
+      ...audit,
+      adaptiveAudit: { ...adaptiveAudit, model: ADAPTIVE.name,
+        offsets: adaptiveAudit.offsets.map(result => ({ ...result, decisionReasons: reasons[result.offset] })) }
     };
   });
   return {
@@ -116,8 +126,9 @@ function reportManifest(filename, today = new Date().toISOString().slice(0, 10))
     asOf: manifest.asOf,
     evaluationStart: manifest.evaluationStart,
     rule: { ...defaults },
+    adaptiveRule: { ...ADAPTIVE },
     costsBpsPerSide: [...COSTS],
-    warning: 'Local research only. Synthetic inputs are not market evidence. Historical provenance, rights, corporate actions, calendar completeness, independent selection and point-in-time validity are declarations, not independently verified by this tool. Offset 0 is primary; other offsets are sensitivity analyses, not independent samples. No pooling across assets or offsets; no parameter selection or investment recommendation.',
+    warning: 'Local research only. Synthetic inputs are not market evidence. Historical provenance, rights, corporate actions, calendar completeness, independent selection and point-in-time validity are declarations, not independently verified by this tool. Offset 0 is primary; other offsets are sensitivity analyses, not independent samples. The adaptive model is walk-forward, learning only from outcome windows resolved by each origin; parameters remain fixed. No pooling across assets or offsets; no parameter selection or investment recommendation.',
     assets
   };
 }
