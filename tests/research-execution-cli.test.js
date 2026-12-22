@@ -122,3 +122,16 @@ test('CLI emits valid JSON on success and nonzero status on invalid input', t =>
   assert.equal(err.stdout, '');
   assert.match(err.stderr, /Usage/);
 });
+
+test('manifest compares alternative model on the identical grids and counts abstention reasons', t => {
+  const { filename } = fixture(t);
+  const report = reportManifest(filename, day(140));
+  const [asset] = report.assets;
+  assert.equal(report.adaptiveRule.name, 'adaptive-analogs-v1');
+  for (const [i, offset] of asset.adaptiveAudit.offsets.entries()) {
+    assert.equal(offset.windows, asset.offsets[i].windows);
+    assert.deepEqual(offset.results.noSignal, asset.offsets[i].results.noSignal);
+    assert.equal(Object.values(offset.decisionReasons).reduce((s, v) => s + v, 0), offset.windows);
+    assert.equal(offset.decisionReasons['insufficient-resolved-history'], offset.windows);
+  }
+});
