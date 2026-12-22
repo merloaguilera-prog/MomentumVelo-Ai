@@ -95,3 +95,35 @@ simple baselines, costs, false alarms, missed opportunities, sample sizes,
 uncertainty and market regimes. Run the entire application's CI before any
 integration. Keep experimental outputs out of the public app until validated
 and separately authorised.
+
+## Alternative hypothesis: adaptive-analogs-v1
+
+The same manifest now evaluates a second original research candidate in
+`assets[].adaptiveAudit`, alongside the existing range/volume rule. It compares
+six bounded, scale-normalized features (three-bar and ten-bar price momentum,
+current open-to-close movement, position within the trailing close range,
+relative volume and trailing volatility) with past examples. Each example's
+label is a next-open target reached by future closes; examples hitting both
+targets or neither vote neutral. The model learns only from labels resolved
+on or before the current close. Historical outcome windows are spaced by the
+horizon and the rolling sample contains at most 120 such windows; features
+may still overlap and observations are not statistically independent.
+
+The parameters are fixed before market evaluation: minimum 40 valid examples,
+15 nearest examples within distance 1.5, 10 same-direction votes and a
+five-vote advantage over the opposite direction. These heuristic thresholds
+are unvalidated. In the absence of support, the model abstains; vote counts
+are not calibrated probabilities. The CLI reports decision reasons for each
+offset separately. The minimum prehistory for learning with the default
+20/5-bar settings is 220 prior bars, and may be longer if data is invalid.
+Do not compare learner precision without also inspecting missed moves and
+abstentions. Training may use resolved earlier evaluation windows in this
+walk-forward procedure; it must never use unresolved or future outcomes.
+
+Both candidates are evaluated on the identical frozen origins, targets,
+costs and simple baselines. Do not select the better model on this same
+holdout and then claim independent efficacy; retain a further untouched
+period and prospective evaluation. The tests deliberately generate recurring
+synthetic up/down patterns, flat histories, missing data and future
+perturbations. Success demonstrates algorithmic behavior only; it is not
+market accuracy or a claim of profitability.
