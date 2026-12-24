@@ -182,3 +182,19 @@ test('seeded synthetic negative control runs both candidates on a nontrivial res
   assert.equal(learner.results.candidate.up.tp+learner.results.candidate.down.tp,0);
   assert.equal(learner.results.candidate.down.fn,48);
 });
+
+test('published price index cannot be mislabeled as tradable, split-adjusted or true instrument volume', t => {
+  const f=fixture(t), a=f.manifest.assets[0];
+  f.manifest.mode='historical'; a.source='https://example.invalid/synthetic-metadata-test';
+  a.priceBasis='published-price-index'; f.save();
+  assert.throws(()=>reportManifest(f.filename,day(140)),/explicit non-tradable-index/);
+  a.instrumentType='non-tradable-index'; a.volumeBasis='instrument-volume'; f.save();
+  assert.throws(()=>reportManifest(f.filename,day(140)),/volume proxy/);
+  a.volumeBasis='market-wide-share-volume-proxy'; f.save();
+  const result=reportManifest(f.filename,day(140)).assets[0];
+  assert.equal(result.returnsAreExecutable,false);
+  assert.equal(result.volumeBasis,'market-wide-share-volume-proxy');
+  assert.match(result.instrumentWarning,/cannot be traded directly/);
+  a.priceBasis='consistent-adjusted'; f.save();
+  assert.throws(()=>reportManifest(f.filename,day(140)),/explicit non-tradable-index/);
+});
