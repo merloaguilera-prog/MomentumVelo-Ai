@@ -1,12 +1,32 @@
 'use strict';
 // Offline research only; no production imports.
+// Fixed stress scenarios, not observed borrow rates or a broker quotation.
+const SHORT_COST_BPS_PER_CALENDAR_DAY = Object.freeze([0,5,20]);
+const executionPolicy = Object.freeze({
+  primary: 'long-only-down-alerts-not-trades',
+  shortSensitivity: 'hypothetical-only',
+  shortCostBpsPerCalendarDay: SHORT_COST_BPS_PER_CALENDAR_DAY,
+  borrowDayCount: 'inclusive UTC calendar dates from next open through exit close',
+  shortCostBasis: 'fixed entry notional; simple non-compounding stress cost',
+  limitations: 'No verified borrow availability, actual rates, funding cash flows, margin, liquidation, dividends, tax, spread or impact. Not executable short returns.'
+});
+const emptyTargets=()=>({upOnly:0,downOnly:0,both:0,neither:0});
 function executionAudit(rows, latest, options={lookback:20,horizon:5,targetPercent:3}, start=Math.floor(rows.length*.7), costs=[0,10,25,50]) {
   if (!Array.isArray(rows)||!Number.isInteger(start)||start<0||start>rows.length||!Number.isInteger(options.lookback)||options.lookback<5||!Number.isInteger(options.horizon)||options.horizon<1||!Number.isFinite(options.targetPercent)||options.targetPercent<=0||!costs.length||costs.some(c=>!Number.isFinite(c)||c<0||c>=10000)) throw Error('Invalid audit configuration');
   rows.forEach((r,i)=>{if(!r||!Number.isFinite(r.open)||r.open<=0||!Number.isFinite(r.close)||r.close<=0||!Number.isFinite(r.volume)||r.volume<0||typeof r.date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(r.date)||!Number.isFinite(Date.parse(r.date))||new Date(r.date).toISOString().slice(0,10)!==r.date||(i&&r.date<=rows[i-1].date))throw Error('Ordered daily open, close and volume required');});
   const names=['candidate','momentum3','alwaysUp','alwaysDown','noSignal'];
-  const makeResults=()=>Object.fromEntries(names.map(n=>[n,{up:{tp:0,fp:0,fn:0,tn:0},down:{tp:0,fp:0,fn:0,tn:0},trades:0,grossSum:0,netSum:costs.map(()=>0)}]));
-  const makeGroup=()=>({windows:0,results:makeResults()});
-  const results=makeResults();
+  const makeResults=()=>Object.fromEntries(names.map(n=>[n,{
+    up:{tp:0,fp:0,fn:0,tn:0},down:{tp:0,fp:0,fn:0,tn:0},
+    // Legacy friction-only bidirectional diagnostics retained for comparability.
+    trades:0,grossSum:0,netSum:costs.map(()=>0),
+    longOnly:{trades:0,downAlerts:0,grossSum:0,netSum:costs.map(()=>0)},
+    hypotheticalShort:{trades:0,borrowCalendarDays:0,grossSum:0,
+      scenarios:SHORT_COST_BPS_PER_CALENDAR_DAY.map(rate=>({
+        rateBpsPerCalendarDay:rate,borrowCostSum:0,netSum:costs.map(()=>0)
+      }))}
+  }]));
+  const makeGroup=()=>({windows:0,targetCounts:emptyTargets(),results:makeResults()});
+  const results=makeResults(), targetCounts=emptyTargets();
   // Fixed research thresholds, not fitted to outcomes: current volume vs
   // preceding lookback mean, and population SD of trailing daily log returns.
   const thresholds={relativeVolume:1.5,dailyLogReturnStdDev:0.02};
@@ -14,7 +34,7 @@ function executionAudit(rows, latest, options={lookback:20,horizon:5,targetPerce
     volume:{elevated:makeGroup(),belowThreshold:makeGroup(),unavailable:makeGroup()},
     volatility:{elevated:makeGroup(),belowThreshold:makeGroup()}
   };
-  function record(groupResults,predictions,actual,ratio){
+  function record(groupResults,predictions,actual,ratio,borrowDays){
     for(const n of names){
       const p=predictions[n], s=groupResults[n];
       for(const d of ['up','down'])s[d][p===d?(actual[d]?'tp':'fp'):(actual[d]?'fn':'tn')]++;
@@ -22,6 +42,20 @@ function executionAudit(rows, latest, options={lookback:20,horizon:5,targetPerce
         const sign=p==='up'?1:-1, gross=sign*(ratio-1);
         s.trades++;s.grossSum+=gross;
         costs.forEach((c,j)=>s.netSum[j]+=gross-c/10000*(1+ratio));
+        if(p==='up'){
+          const l=s.longOnly;
+          l.trades++;l.grossSum+=gross;
+          costs.forEach((c,j)=>l.netSum[j]+=gross-c/10000*(1+ratio));
+        }else{
+          s.longOnly.downAlerts++;
+          const short=s.hypotheticalShort;
+          short.trades++;short.borrowCalendarDays+=borrowDays;short.grossSum+=gross;
+          for(const scenario of short.scenarios){
+            const borrowCost=scenario.rateBpsPerCalendarDay*borrowDays/10000;
+            scenario.borrowCostSum+=borrowCost;
+            costs.forEach((c,j)=>scenario.netSum[j]+=gross-c/10000*(1+ratio)-borrowCost);
+          }
+        }
       }
     }
   }
@@ -51,14 +85,19 @@ function executionAudit(rows, latest, options={lookback:20,horizon:5,targetPerce
     const predictions={candidate:direction,momentum3:m>0?'up':m<0?'down':null,alwaysUp:'up',alwaysDown:'down',noSignal:null};
     windows++;
     const ratio=exit/entry;
-    record(results,predictions,actual,ratio);
+    // Daily bars do not give intraday fill timestamps. Charging both entry and
+    // exit dates makes this a conservative calendar-day stress convention.
+    const borrowDays=1+(Date.parse(rows[i+options.horizon].date)-Date.parse(rows[i+1].date))/86400000;
+    const targetType=actual.up?(actual.down?'both':'upOnly'):(actual.down?'downOnly':'neither');
+    targetCounts[targetType]++;
+    record(results,predictions,actual,ratio,borrowDays);
     for(const group of [regimes.volume[volumeRegime],regimes.volatility[volatilityRegime]]){
-      group.windows++;
-      record(group.results,predictions,actual,ratio);
+      group.windows++;group.targetCounts[targetType]++;
+      record(group.results,predictions,actual,ratio,borrowDays);
     }
   }
   finalize(results);
   for(const dimension of Object.values(regimes))for(const group of Object.values(dimension))finalize(group.results);
-  return {status:'experimental-unvalidated',windows,costBpsPerSide:costs,results,regimes,regimeThresholds:thresholds,regimeInterpretation:'Fixed descriptive strata computed through the signal date only. Volatility uses the population standard deviation of daily log returns over the lookback; volume compares the origin volume to preceding average volume. Zero preceding mean is unavailable. Each dimension partitions all windows separately; do not combine counts across dimensions or select thresholds after observing results.',interpretation:'Next open entry; fixed horizon close exit; sums of returns on entry notional, not compounded portfolio returns. Down is hypothetical short, excluding borrow and financing.'};
+  return {status:'experimental-unvalidated',windows,costBpsPerSide:costs,executionPolicy,targetCounts,results,regimes,regimeThresholds:thresholds,regimeInterpretation:'Fixed descriptive strata computed through the signal date only. Volatility uses the population standard deviation of daily log returns over the lookback; volume compares the origin volume to preceding average volume. Zero preceding mean is unavailable. Each dimension partitions all windows separately; do not combine counts across dimensions or select thresholds after observing results.',interpretation:'Next open entry; fixed horizon close exit; sums of returns on entry notional, not compounded portfolio returns. Primary longOnly treats down as alert only; hypotheticalShort gives separate borrow stress scenarios. Legacy trades/grossSum/netSum are friction-only bidirectional diagnostics; they exclude borrow and are not executable performance. targetCounts separates ambiguous both-target windows; confusion metrics remain inclusive per direction.'};
 }
-module.exports = { executionAudit };
+module.exports = { executionAudit, executionPolicy };

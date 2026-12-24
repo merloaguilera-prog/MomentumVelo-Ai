@@ -82,9 +82,31 @@ alarms, missed movements, volume and volatility strata. Compare the candidate
 with momentum3, alwaysUp, alwaysDown and noSignal in exactly the same windows.
 
 Results are sums of entry-notional returns, not portfolio performance.
-Simulated down positions exclude borrowing/financing, and transaction cost
-scenarios do not model execution delays, spread, market impact or all taxes.
-No calibrated probability or investment recommendation is implied.
+Each model and baseline now reports an explicit execution policy:
+- `longOnly` is the primary execution accounting. Up signals simulate a long
+  entry and exit, and down signals are counted as alerts, not trades. Down
+  target classification remains intact (including false alarms and misses).
+- `hypotheticalShort` is separate diagnostic accounting, not an available
+  trade. It reports trade count, gross returns, borrowed calendar days and
+  net returns for every existing transaction cost and fixed hypothetical
+  borrowing surcharge of 0, 5 or 20 basis points per calendar day, inclusive
+  of the entry and exit dates (so a Friday to Monday window charges four days).
+  Surcharges apply to fixed entry notional without compounding. The rates
+  are stress tests, not observed loan rates or derivatives funding.
+- Legacy top-level strategy fields `trades`, `grossSum` and `netSum` remain
+  friction-only bidirectional diagnostics for compatibility. They exclude
+  borrowing, cannot be called executable performance, and are not the
+  primary policy. Do not mix them with the new long-only return columns.
+- `targetCounts` reports up-only, down-only, both and neither separately
+  so that ambiguous whipsaw windows are visible. The confusion matrices are
+  still inclusive per direction, whereas the adaptive learner labels the
+  two-target windows neutral. This is intentional and makes differences
+  in what the metrics and training labels mean explicit.
+
+The stress scenarios do not establish short availability or actual costs:
+rates and funding cash flows, collateral, liquidation, dividends, execution
+delays, spread, impact and taxes are not modelled. No calibrated probability
+or investment recommendation is implied.
 
 ## Before any live integration
 
@@ -127,3 +149,30 @@ period and prospective evaluation. The tests deliberately generate recurring
 synthetic up/down patterns, flat histories, missing data and future
 perturbations. Success demonstrates algorithmic behavior only; it is not
 market accuracy or a claim of profitability.
+
+## 2026-12-24 laboratory checkpoint
+
+The six anticipation/research test files pass locally (52 tests on Node 24).
+The seeded negative control uses 1,000 generated daily bars, an evaluation
+start of 2021-01-01, and the same fixed default settings. On the primary grid
+of 126 windows, the range/volume rule gives no alerts and the learner gives
+six false alarms (one up, five down), zero true positives; it misses 59 up
+targets and 48 down targets. The target windows are 53 up-only, 42 down-only,
+6 both and 25 neither. This is deliberately synthetic, not an estimate of
+actual trading performance. See the regression in the CLI tests to reproduce
+the figures. No model parameters changed.
+
+Historical evaluation remains blocked: a read-only request to the documented
+Reirex daily candle endpoint produced HTTP 503 for BTC, ETH and SOL; the official
+Kaggle file-specific download for the declared CC0 stock dataset returned
+HTTP 404 (the catalog endpoint did respond). Neither response provides usable,
+verified historical bars. Do not retry the same endpoints repeatedly or
+substitute synthetic volumes. For any alternative source, preserve the
+permission evidence and acquisition record, check market/session coverage,
+price adjustments and volume basis, then run the existing CLI with the
+frozen manifest. Never commit raw third-party data or publish experimental
+signals. A retrospective run, even on valid historical files, does not
+replace a timestamped prospective test. For prospective testing, record
+each origin, the input history hash, exact code commit and both fixed
+decisions in private timestamped storage before the next open; later compare
+only resolved windows and reconcile against the same primary policy.
