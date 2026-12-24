@@ -176,3 +176,50 @@ replace a timestamped prospective test. For prospective testing, record
 each origin, the input history hash, exact code commit and both fixed
 decisions in private timestamped storage before the next open; later compare
 only resolved windows and reconcile against the same primary policy.
+
+## 24 December follow-up: published price-index input
+
+For a non-tradable market index, use explicit manifest declarations:
+`priceBasis: "published-price-index"`, `instrumentType: "non-tradable-index"`,
+`volumeBasis: "market-wide-share-volume-proxy"`. These are not adjusted
+equity prices or true instrument volume. The report marks all index return
+diagnostics non-executable; neither simulated longs nor shorts imply a
+tradable investment. Cash distributions of constituents can affect a
+published price index; do not describe it as a total-return index.
+
+The offline importer `scripts/research-import-twse.py` prepares a TAIEX
+manifest from local official monthly index OHLC (MI_5MINS_HIST), exchange
+market share volume and close (FMTQIK), and annual holiday schedules. It
+requires exact month, field and calendar checks, matching closing values and
+dates across both tables, and explicit HTTPS-source declarations for
+additional market closures. It fails instead of inventing prices or filling
+volume gaps. It writes the canonical CSV hash and a separate source hash
+record; verify permissions and any extra closure evidence independently.
+
+Private own-use research sources (no raw third-party data in the repository):
+- TWSE official index historical data:
+  https://www.twse.com.tw/en/indices/taiex/mi-5min-hist.html
+- TWSE historical daily market trading:
+  https://www.twse.com.tw/en/trading/historical/fmtqik.html
+- Annual calendar: https://www.twse.com.tw/en/holidaySchedule/holidaySchedule
+- Government open-data entries 11755 and 11672, Securities and Futures Bureau,
+  FSC, Taiwan: https://data.gov.tw/dataset/11755 and
+  https://data.gov.tw/en/datasets/11672; attribution/license:
+  https://data.gov.tw/en/license
+- TWSE own-use policy: https://www.twse.com.tw/en/products/information/qa.html
+
+Obtain monthly JSON and calendar JSON from the official sources without
+bypassing rate limits, label files `MI_5MINS_HIST-YYYYMM.json`,
+`FMTQIK-YYYYMM.json` and `calendar-YYYY.json`. Provide documented additional
+closures as JSON array of objects with ISO `date` and evidence `source`.
+For a previously frozen plan:
+
+```sh
+python3 scripts/research-import-twse.py /private/source /private/new-prepared 202301 202512 2024-01-02 --extra-closures /private/closures.json
+node scripts/research-execution-cli.cjs /private/new-prepared/manifest.json > /private/new-prepared/report.json
+node --test tests/research-import-twse.test.js tests/research-execution-cli.test.js
+```
+
+This does not change the model settings or replace independent, representative,
+tradable-market and prospective evaluation. The index is suitable only for
+directional research using its market-wide activity proxy.

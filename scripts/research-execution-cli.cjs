@@ -82,9 +82,17 @@ function checkManifest(m, today) {
       let source;
       try { source = new URL(asset.source); } catch { }
       requireValue(source?.protocol === 'https:' && !source.username && !source.password, 'Historical source must be a public HTTPS reference without credentials');
-      requireValue(['consistent-adjusted', 'raw-no-corporate-actions'].includes(asset.priceBasis), 'Declare consistent price adjustment or absence of corporate actions');
+      if (asset.priceBasis === 'published-price-index' || asset.instrumentType === 'non-tradable-index') {
+        requireValue(asset.priceBasis === 'published-price-index' &&
+          asset.instrumentType === 'non-tradable-index' &&
+          asset.volumeBasis === 'market-wide-share-volume-proxy',
+          'A published index requires explicit non-tradable-index and market-wide volume proxy declarations');
+      } else {
+        requireValue(['consistent-adjusted', 'raw-no-corporate-actions'].includes(asset.priceBasis), 'Declare consistent price adjustment or absence of corporate actions');
+        requireValue(asset.instrumentType === undefined && asset.volumeBasis === undefined, 'Unsupported instrument or volume proxy declaration');
+      }
     } else {
-      requireValue(asset.priceBasis === 'synthetic', 'Synthetic data must be explicitly labelled');
+      requireValue(asset.priceBasis === 'synthetic' && asset.instrumentType === undefined && asset.volumeBasis === undefined, 'Synthetic data must be explicitly labelled');
     }
   }
 }
@@ -112,7 +120,13 @@ function reportManifest(filename, today = new Date().toISOString().slice(0, 10))
     }, { ...defaults }, start, [...COSTS]);
     return {
       symbol: asset.symbol, sha256: asset.sha256, source: asset.source, permissionDeclaration: asset.permission,
-      priceBasis: asset.priceBasis, rows: rows.length, firstDate: rows[0].date, lastDate: rows.at(-1).date,
+      priceBasis: asset.priceBasis,
+      ...(asset.priceBasis === 'published-price-index' ? {
+        instrumentType: asset.instrumentType, volumeBasis: asset.volumeBasis,
+        returnsAreExecutable: false,
+        instrumentWarning: 'Published price-index changes only; index cannot be traded directly, market-wide shares traded are an activity proxy, cash dividends affect this index, and neither long nor short return diagnostics represent executable positions.'
+      } : {}),
+      rows: rows.length, firstDate: rows[0].date, lastDate: rows.at(-1).date,
       actualEvaluationStart: rows[start].date,
       primaryOffset: 0,
       ...audit,
