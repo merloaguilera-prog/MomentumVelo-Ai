@@ -5,6 +5,7 @@ const path = require('node:path');
 const { createHash } = require('node:crypto');
 const { latest, defaults } = require('../anticipation-core.js');
 const { auditOffsets } = require('./research-execution-offsets.cjs');
+const { executionPolicy } = require('./research-execution-audit.cjs');
 const { adaptiveDecision, ADAPTIVE } = require('./research-adaptive-candidate.cjs');
 
 const COSTS = Object.freeze([0, 10, 25, 50]);
@@ -128,7 +129,8 @@ function reportManifest(filename, today = new Date().toISOString().slice(0, 10))
     rule: { ...defaults },
     adaptiveRule: { ...ADAPTIVE },
     costsBpsPerSide: [...COSTS],
-    warning: 'Local research only. Synthetic inputs are not market evidence. Historical provenance, rights, corporate actions, calendar completeness, independent selection and point-in-time validity are declarations, not independently verified by this tool. Offset 0 is primary; other offsets are sensitivity analyses, not independent samples. The adaptive model is walk-forward, learning only from outcome windows resolved by each origin; parameters remain fixed. No pooling across assets or offsets; no parameter selection or investment recommendation.',
+    executionPolicy,
+    warning: 'Local research only. Synthetic inputs are not market evidence. Historical provenance, rights, corporate actions, calendar completeness, independent selection and point-in-time validity are declarations, not independently verified by this tool. Offset 0 is primary; other offsets are sensitivity analyses, not independent samples. The adaptive model is walk-forward, learning only from outcome windows resolved by each origin; parameters remain fixed. Down alerts are not executed in the primary long-only policy; short scenarios are hypothetical stress tests, not observed financing costs. No pooling across assets or offsets; no parameter selection or investment recommendation.',
     assets
   };
 }

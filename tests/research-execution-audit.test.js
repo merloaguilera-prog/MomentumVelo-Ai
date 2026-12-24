@@ -154,3 +154,78 @@ test('zero reference volume and empty strata are explicitly unavailable, not suc
   assert.equal(report.regimes.volume.elevated.results.candidate.up.precision, null);
   assert.equal(report.regimes.volume.elevated.results.candidate.up.recall, null);
 });
+
+test('primary execution counts down alerts but never opens a short; stress charges weekend days', () => {
+  const rows = fixture().slice(0, 8);
+  rows.forEach((r, i) => { r.date = new Date(Date.UTC(2025, 0, i < 7 ? i + 4 : i + 6)).toISOString().slice(0, 10); });
+  // Entry Fri Jan 10, exit Mon Jan 13: inclusive four calendar days, despite two bars.
+  rows[6].close = 96;
+  rows[7].close = 95;
+  const report = executionAudit(rows, () => ({ direction: 'down' }), opts, 5, [0, 50]);
+  const s = report.results.candidate;
+  assert.equal(report.executionPolicy.primary, 'long-only-down-alerts-not-trades');
+  assert.equal(s.down.tp, 1);
+  assert.deepEqual(s.longOnly, { trades: 0, downAlerts: 1, grossSum: 0, netSum: [0, 0] });
+  assert.equal(s.hypotheticalShort.trades, 1);
+  assert.equal(s.hypotheticalShort.borrowCalendarDays, 4);
+  const approx = (x, y) => assert.ok(Math.abs(x - y) < 1e-12, x + ' != ' + y);
+  approx(s.hypotheticalShort.grossSum, .05);
+  const rates = s.hypotheticalShort.scenarios;
+  assert.deepEqual(rates.map(x => x.rateBpsPerCalendarDay), [0,5,20]);
+  approx(rates[0].netSum[0], .05);
+  approx(rates[1].borrowCostSum, .002);
+  approx(rates[2].netSum[0], .042);
+  approx(rates[2].netSum[1], .05 - .005 * 1.95 - .008);
+});
+
+test('long costs remain unchanged and noSignal makes no trades or borrowing charges', () => {
+  const r = executionAudit(fixture(), () => ({ direction: 'up' }), opts, 5);
+  const s = r.results.candidate, n = r.results.noSignal;
+  assert.deepEqual(s.longOnly.netSum, s.netSum);
+  assert.equal(s.longOnly.trades, s.trades);
+  assert.equal(s.hypotheticalShort.trades, 0);
+  assert.equal(n.longOnly.trades, 0);
+  assert.equal(n.longOnly.downAlerts, 0);
+  assert.equal(n.hypotheticalShort.borrowCalendarDays, 0);
+  assert.ok(n.hypotheticalShort.scenarios.every(s => s.borrowCostSum === 0 && s.netSum.every(v => v === 0)));
+});
+
+test('mixed signals partition primary long execution and hypothetical short diagnostics', () => {
+  const report = executionAudit(fixture(), p => ({direction: p.length === 6 ? 'up' : 'down'}), opts, 5);
+  const s = report.results.candidate;
+  assert.equal(s.trades, 2);
+  assert.equal(s.longOnly.trades, 1);
+  assert.equal(s.longOnly.downAlerts, 1);
+  assert.equal(s.hypotheticalShort.trades, 1);
+  s.netSum.forEach((v, j) => assert.ok(Math.abs(v - s.longOnly.netSum[j] - s.hypotheticalShort.scenarios[0].netSum[j]) < 1e-12));
+});
+
+test('ambiguous two-target windows are counted separately from exclusive moves', () => {
+  const rows = fixture();
+  rows[6].close = 104; rows[7].close = 96;
+  rows[8].close = 100; rows[9].close = 100;
+  const report = executionAudit(rows, () => ({ direction: 'up' }), opts, 5);
+  assert.deepEqual(report.targetCounts, { upOnly: 0, downOnly: 0, both: 1, neither: 1 });
+  assert.equal(report.results.candidate.up.tp, 1); // inclusive metric
+  assert.equal(report.results.candidate.down.fn, 1);
+  for (const dimension of Object.values(report.regimes)) {
+    for (const name of Object.keys(report.targetCounts)) {
+      assert.equal(Object.values(dimension).reduce((s,g)=>s+g.targetCounts[name],0),report.targetCounts[name]);
+    }
+  }
+});
+
+test('both regime partitions preserve long-only and stressed short accounting', () => {
+  const report = executionAudit(fixture(), p => ({direction: p.length === 6 ? 'up' : 'down'}), opts, 5);
+  for (const dimension of Object.values(report.regimes)) {
+    const groups = Object.values(dimension);
+    const sum = fn => groups.reduce((s,g)=>s+fn(g.results.candidate),0);
+    const a=report.results.candidate;
+    for(const k of ['trades','downAlerts','grossSum']) assert.equal(sum(g=>g.longOnly[k]),a.longOnly[k]);
+    for(const k of ['trades','borrowCalendarDays','grossSum']) assert.equal(sum(g=>g.hypotheticalShort[k]),a.hypotheticalShort[k]);
+    for(let i=0;i<a.hypotheticalShort.scenarios.length;i++){
+      assert.ok(Math.abs(sum(g=>g.hypotheticalShort.scenarios[i].borrowCostSum)-a.hypotheticalShort.scenarios[i].borrowCostSum)<1e-12);
+      a.netSum.forEach((_,j)=>assert.ok(Math.abs(sum(g=>g.hypotheticalShort.scenarios[i].netSum[j])-a.hypotheticalShort.scenarios[i].netSum[j])<1e-12));
+    }
+  }
+});

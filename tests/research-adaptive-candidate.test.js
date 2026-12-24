@@ -80,3 +80,20 @@ test('both candidates use identical target windows, reference methods and costs'
   assert.deepEqual(adaptive.costBpsPerSide, existing.costBpsPerSide);
   assert.equal(adaptive.results.candidate.up.tp, 10);
 });
+
+test('two-sided whipsaw patterns produce neutral analog labels and abstention', () => {
+  const rows = Array.from({length:301}, (_,i)=>({
+    date: new Date(Date.UTC(2020,0,i+1)).toISOString().slice(0,10),
+    open:100, close:i%2?104:96, volume:1000
+  }));
+  const d=adaptiveDecision(rows);
+  assert.equal(d.direction,null);
+  assert.equal(d.reason,'no-directional-consensus');
+  assert.equal(d.votes.neutral,ADAPTIVE.neighbors);
+  const a=executionAudit(rows.concat(rows.slice(0,5).map((r,i)=>({...r,date:new Date(Date.UTC(2020,0,302+i)).toISOString().slice(0,10)}))),adaptiveLatest,defaults,300);
+  assert.equal(a.windows,1);
+  assert.equal(a.targetCounts.both,1);
+  assert.equal(a.results.candidate.up.fn,1);
+  assert.equal(a.results.candidate.down.fn,1);
+  assert.equal(a.results.candidate.longOnly.trades,0);
+});

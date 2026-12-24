@@ -135,3 +135,50 @@ test('manifest compares alternative model on the identical grids and counts abst
     assert.equal(offset.decisionReasons['insufficient-resolved-history'], offset.windows);
   }
 });
+
+test('manifest exposes identical explicit short policy on both model reports and all offsets', t => {
+  const { filename } = fixture(t);
+  const report = reportManifest(filename, day(140));
+  assert.equal(report.executionPolicy.primary, 'long-only-down-alerts-not-trades');
+  assert.deepEqual(report.executionPolicy.shortCostBpsPerCalendarDay, [0,5,20]);
+  for (const asset of report.assets) {
+    for(const offset of [...asset.offsets,...asset.adaptiveAudit.offsets]) {
+      assert.deepEqual(offset.executionPolicy, report.executionPolicy);
+      assert.equal(Object.values(offset.targetCounts).reduce((s,n)=>s+n,0),offset.windows);
+      assert.equal(offset.results.alwaysDown.longOnly.trades,0);
+      assert.equal(offset.results.alwaysDown.longOnly.downAlerts,offset.windows);
+      assert.equal(offset.results.alwaysDown.hypotheticalShort.trades,offset.windows);
+    }
+  }
+});
+
+test('seeded synthetic negative control runs both candidates on a nontrivial reserved grid', t => {
+  const f=fixture(t), n=1000;
+  let p=100, seed=427193;
+  const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2**32);
+  const lines=['date,open,close,volume'];
+  for(let i=0;i<n;i++){
+    const open=p;
+    p*=1+(rand()-.5)*.08;
+    lines.push([day(i),open.toFixed(8),p.toFixed(8),Math.round(1000+rand()*200)].join(','));
+  }
+  const bytes=lines.join('\n')+'\n';
+  fs.writeFileSync(path.join(f.dir,'one.csv'),bytes);
+  f.manifest.assets[0].sha256=hash(bytes);
+  f.manifest.asOf=day(n);
+  f.manifest.evaluationStart='2021-01-01';
+  f.save();
+  const report=reportManifest(f.filename,day(n+1)), a=report.assets[0];
+  const base=a.offsets[0], learner=a.adaptiveAudit.offsets[0];
+  assert.equal(report.dataMode,'synthetic');
+  assert.equal(base.windows,126);
+  assert.equal(learner.windows,126);
+  assert.deepEqual(base.targetCounts,{upOnly:53,downOnly:42,both:6,neither:25});
+  assert.deepEqual(learner.targetCounts,base.targetCounts);
+  // This is a fixed negative control, not a market accuracy estimate.
+  assert.equal(base.results.candidate.trades,0);
+  assert.equal(learner.results.candidate.up.fp,1);
+  assert.equal(learner.results.candidate.down.fp,5);
+  assert.equal(learner.results.candidate.up.tp+learner.results.candidate.down.tp,0);
+  assert.equal(learner.results.candidate.down.fn,48);
+});
