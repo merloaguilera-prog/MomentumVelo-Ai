@@ -44,6 +44,14 @@ test('complete local manifest produces deterministic reports, fixed costs and se
   assert.equal(a.primaryOffset, 0);
   assert.deepEqual(a.offsets.map(o => [o.offset, o.windows]), [[0, 11], [1, 11], [2, 11], [3, 10], [4, 10]]);
   assert.ok(a.offsets[0].regimes.volume);
+  assert.equal(a.relativeAudit.model, 'relative-analog-lift-v1');
+  for (const o of a.relativeAudit.offsets) {
+    assert.equal(o.decisionLedger.length, o.windows);
+    assert.equal(Object.values(o.decisionReasons).reduce((a,b)=>a+b,0), o.windows);
+    assert.equal(o.coverage, o.results.candidate.trades/o.windows);
+    assert.deepEqual(o.targetCounts, a.offsets[o.offset].targetCounts);
+    assert.ok(o.decisionLedger.every(d=>d.calibratedProbability===null));
+  }
   assert.match(report.warning, /not independently verified/);
 });
 test('multiple assets remain separate, not pooled as independent evidence', t => {
