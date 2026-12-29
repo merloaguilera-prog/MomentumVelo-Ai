@@ -2,7 +2,60 @@
 
 Actualizado: 2 de diciembre de 2026 (Madrid). PR #45 y #51 están integradas; PR #52 añade una comprobación de contenido web desde la APK. Los apartados fechados al final conservan la evidencia de revisiones anteriores.
 
-## Revisión actual
+## Candidato integrado de web gratuita — 29 de diciembre de 2026
+
+Base de producción observada: `5f98f8616ddf29c25431a9d77d96e5a71f1d2a65`.
+Se integran en una única rama de revisión las modificaciones de #57 (historial
+de movimientos observados de la sesión) y #59 (bloqueo de cuentas locales
+cuando falla la configuración de acceso en un entorno desplegado). Sus cambios
+no se solapan; ambos parten de la misma base. No se incluyen las ramas de
+predicción experimental, cobros ni cambios de Android. Se conserva el máximo
+de 20 movimientos por sesión y se aclara la condición de demo de desarrollo en
+la página legal; los datos pendientes de identificación siguen indicados como tales.
+
+### Evidencia del 29/12
+
+- Vercel: la producción de `momentum-velo` está READY, asociada al SHA base.
+- Navegador, producción actual: Inicio abre; Mercados cambia a Europa y abre
+  la ficha Santander con EUR y enlace al proveedor. El radar, activado
+  voluntariamente para la prueba, recibe los precios de BTC, ETH y SOL de
+  Coinbase y se pausa después; no es una predicción. Se observaron ambos
+  formularios de Clerk, sin enviar credenciales ni crear una cuenta.
+- Preflight HTTP: las diez rutas de entrada, mercados, radar, práctica,
+  comparación, inicio/alta, ayuda, legal y eliminación respondieron 200 y
+  mostraron los marcadores de su página. `/api/auth-config` confirma acceso
+  gestionado, modo directo y ventas Premium desactivadas; publicidad
+  desactivada; `/api/contact` devuelve `available:false`. La página legal
+  aún declara identificación/contacto pendientes. El preflight de salida
+  falla deliberadamente por estas dos últimas condiciones.
+- Candidato local: `npm run check` y 258/258 pruebas de Node, incluidas las
+  protecciones de acceso, historial y cinco pruebas de preflight. El trabajo
+  no acredita todavía CI en esta rama ni registro de una cuenta real.
+- La verificación Android histórica apunta al dominio de producción, no al
+  contenido específico de una Preview; no equivale por sí sola a probar la
+  navegación del candidato, firma ni distribución Play.
+
+### Criterios de cierre
+
+Ejecutar `npm run beta:preflight -- https://momentumvelo.app` (GET, sin datos
+privados, pagos ni mutaciones) o con el origen HTTPS de una Preview accesible.
+La salida distingue el acceso público básico y la puerta técnica. El código de
+salida es 1 cuando falta cualquier condición. No sustituye una revisión legal,
+una prueba con una cuenta autorizada ni la entrega real de un mensaje de soporte.
+
+1. Preparar una sola Preview de integración y comprobar las pruebas remotas.
+2. Completar alta, verificación de correo, sesión, cierre y recuperación con
+   una cuenta autorizada; no usar cuentas de demostración en la web desplegada.
+3. Obtener autorización para datos identificativos y contacto de la titular,
+   completar la revisión de privacidad y habilitar un remitente verificado,
+   destinatario autorizado y proveedor de correo; verificar recepción de una
+   consulta de prueba sin datos privados. No se deben inventar datos.
+4. Mantener Premium y patrocinio desactivados hasta sus pruebas específicas.
+   La primera web se puede revisar sin esperar al detector experimental, que
+   sigue fuera de producción. No promocionar, fusionar ni desplegar sin revisar
+   los criterios de salida y la autorización correspondiente.
+
+## Revisión anterior (2 de diciembre)
 
 - Revisión de cuenta, contacto y privacidad: enlaces legales visibles en el registro gestionado, retirada del correo de los enlaces de ayuda y aviso sobre datos locales al cerrar sesión. Validación local: 237/237 pruebas. Soporte sigue sin configuración de envío y la cuenta real necesita una cuenta de pruebas indicada por la titular. Detalle: [REVISION-CUENTA-CONTACTO-PRIVACIDAD-2026-12-02.md](REVISION-CUENTA-CONTACTO-PRIVACIDAD-2026-12-02.md).
 - Android ya tiene un recorrido automático que supera Chrome FirstRun en un emulador desechable y comprueba Mercados, Apple, persistencia y retirada de una nota temporal y llegada al formulario de acceso. Cuenta completa, firma e instalación de Play siguen pendientes. Evidencia y límites: [REVISION-FALLOS-2026-12-02.md](REVISION-FALLOS-2026-12-02.md).
