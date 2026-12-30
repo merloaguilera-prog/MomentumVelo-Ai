@@ -29,7 +29,7 @@ test("legacy mode still requires its own complete credential pair", async () => 
     process.env.CLERK_USE_PROXY = "true";
     delete process.env.CLERK_SECRET_KEY;
     delete process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY;
-    const res = { status(code) { this.code = code; return this; }, json(body) { this.body = body; } };
+    const res = { setHeader() {}, status(code) { this.code = code; return this; }, json(body) { this.body = body; } };
     await handler({ method: "GET", headers: {} }, res);
     assert.equal(res.code, 503);
   } finally {

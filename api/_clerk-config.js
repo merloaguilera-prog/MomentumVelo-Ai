@@ -8,4 +8,14 @@ function clerkKeys(env = process.env) {
   };
 }
 
-module.exports = { clerkKeys };
+// Use the same environment boundary for the public form, proxy and token verification.
+function clerkMode(env = process.env, { requirePublishableKey = true } = {}) {
+  const { secretKey, publishableKey } = clerkKeys(env);
+  const secretMode = /^sk_(live|test)_/.exec(secretKey)?.[1];
+  const publicMode = /^pk_(live|test)_/.exec(publishableKey)?.[1];
+  if (!secretMode || ((requirePublishableKey || publishableKey) && publicMode !== secretMode)) return null;
+  if (["preview", "development"].includes(env.VERCEL_ENV) && secretMode !== "test") return null;
+  return secretMode;
+}
+
+module.exports = { clerkKeys, clerkMode };

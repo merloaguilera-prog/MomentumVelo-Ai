@@ -1,4 +1,4 @@
-const { clerkKeys } = require("./_clerk-config");
+const { clerkKeys, clerkMode } = require("./_clerk-config");
 const { createClerkClient, verifyToken } = require("@clerk/backend");
 
 function getBearerToken(req) {
@@ -20,7 +20,7 @@ function authorizedParties() {
 }
 
 async function getAuthenticatedUser(req, { includeSessionClaims = false } = {}) {
-  if (!clerkKeys().secretKey) return null;
+  if (!clerkMode(process.env, { requirePublishableKey: false })) return null;
   const token = getBearerToken(req);
   if (!token) return null;
   try {
