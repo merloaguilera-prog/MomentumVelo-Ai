@@ -4,8 +4,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
-const { setTimeout: delay } = require('node:timers/promises');
 const { _android: android } = require('playwright-core');
+const { isAndroidStartUrl, chromeForeground, waitForProbe, startCandidateServer, verifyCandidateNavigation } = require('./web-qa-core.cjs');
 
 const PACKAGE = 'app.momentumvelo';
 const ORIGIN = 'https://momentumvelo.app';
@@ -15,6 +15,9 @@ const report = {
   web_target: ORIGIN,
   browser_preparation: 'Disposable emulator; Chrome first-run disabled by test flags',
   native_launches: [],
+  candidate_web_navigation_verified: false,
+  candidate_web_scope: 'Checked-out static web on Android 16 via emulator loopback; providers and real accounts excluded',
+  candidate_web_checks: [],
   asset_navigation_verified: false,
   note_persistence_verified: false,
   note_cleanup_verified: false,
@@ -29,18 +32,54 @@ function adb(...args) {
 }
 
 async function waitForAppPage(context) {
-  const deadline = Date.now() + 45000;
-  while (Date.now() < deadline) {
-    const page = context.pages().find(p => {
+  // A background custom tab from a previous launch is not launch evidence.
+  return waitForProbe(async () => {
+    for (const page of context.pages()) {
+      if (!isAndroidStartUrl(page.url()) || page.isClosed()) continue;
       try {
-        const url = new URL(p.url());
-        return url.origin === ORIGIN && url.pathname === '/mercados';
-      } catch { return false; }
-    });
-    if (page) return page;
-    await delay(250);
+        const visible = await page.locator('html').evaluate(() => document.visibilityState === 'visible', undefined, { timeout: 2000 });
+        if (visible && isAndroidStartUrl(page.url())) return page;
+      } catch (_) { /* A navigated or closed tab may disappear between samples. */ }
+    }
+    return null;
+  }, { timeout: 45000 });
+}
+
+async function waitForChrome(serial) {
+  let activities = '';
+  try {
+    await waitForProbe(() => {
+      activities = adb('-s', serial, 'shell', 'dumpsys', 'activity', 'activities');
+      return chromeForeground(activities);
+    }, { timeout: 20000, interval: 500 });
+  } catch (error) {
+    fs.writeFileSync(path.join(output, 'web-foreground-failure.txt'), activities);
+    throw error;
   }
-  throw new Error('The APK did not open the expected MomentumVelo page');
+}
+
+async function checkCandidateWeb(context, serial) {
+  const server = await startCandidateServer(path.resolve(__dirname, '..'));
+  let candidatePage, mapped = false;
+  try {
+    adb('-s', serial, 'reverse', 'tcp:' + server.port, 'tcp:' + server.port);
+    mapped = true;
+    candidatePage = await context.newPage();
+    await verifyCandidateNavigation(candidatePage, server.origin, report.candidate_web_checks);
+    await candidatePage.screenshot({ path: path.join(output, 'candidate-web-return-home.png') });
+    report.candidate_web_navigation_verified = true;
+  } catch (error) {
+    if (candidatePage && !candidatePage.isClosed()) {
+      await candidatePage.screenshot({ path: path.join(output, 'candidate-web-failure.png') }).catch(() => {});
+    }
+    throw error;
+  } finally {
+    await candidatePage?.close().catch(() => {});
+    if (mapped) {
+      try { adb('-s', serial, 'reverse', '--remove', 'tcp:' + server.port); } catch {}
+    }
+    await server.close();
+  }
 }
 
 async function verifyMarketPage(page) {
@@ -99,12 +138,10 @@ async function main() {
         '-f', '0x10200000', '-n', `${PACKAGE}/.LauncherActivity`);
       assert.match(launched, /^Status:\s*ok\s*$/m);
       assert.doesNotMatch(launched, /Error:|Exception/);
+      await waitForChrome(serial);
       page = await waitForAppPage(context);
       await verifyMarketPage(page);
-      const activities = adb('-s', serial, 'shell', 'dumpsys', 'activity', 'activities');
-      const foreground = activities.match(/(?:mResumedActivity|topResumedActivity)[^\n]*/)?.[0] || '';
-      assert.match(foreground, /com\.android\.chrome\//);
-      assert.doesNotMatch(foreground, /FirstRun/);
+      await waitForChrome(serial);
       verifyNoNativeCrash(serial);
       await page.screenshot({ path: path.join(output, `web-startup-${number}.png`) });
       report.native_launches.push({ number, web_content_verified: true, browser_first_run: false });
@@ -115,6 +152,7 @@ async function main() {
     // Bring the app back after the last background/resume check.
     adb('-s', serial, 'shell', 'am', 'start', '-W', '-a', 'android.intent.action.MAIN',
       '-c', 'android.intent.category.LAUNCHER', '-f', '0x10200000', '-n', `${PACKAGE}/.LauncherActivity`);
+    await waitForChrome(serial);
     page = await waitForAppPage(context);
     await page.locator('#global-search').fill('Apple');
     await page.locator('#global-assets').getByRole('link', { name: 'Apple', exact: true }).click();
@@ -150,6 +188,10 @@ async function main() {
     assert.equal(await page.locator('[data-auth-retry]').isVisible(), false);
     await page.screenshot({ path: path.join(output, 'android-login-form.png') });
     report.login_form_verified = true;
+    verifyNoNativeCrash(serial);
+
+    stage = 'checked_out_candidate_navigation';
+    await checkCandidateWeb(context, serial);
     verifyNoNativeCrash(serial);
     report.passed = true;
   } catch (error) {
