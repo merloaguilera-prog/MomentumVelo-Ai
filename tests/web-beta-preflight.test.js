@@ -3,18 +3,18 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { PAGES, validateOrigin, runPreflight } = require('../scripts/web-beta-preflight.cjs');
 const origin = 'https://candidate.example.test';
-function mock({ overrides = {}, pending = false } = {}) {
+function mock({ overrides = {}, pending = false, deployment = origin } = {}) {
   const seen = [];
   const payloads = Object.fromEntries(PAGES.map(([path, marker]) => [path, '<html>' + marker +
     (path === '/legal' && pending ? ' Identificación y contacto del responsable pendientes.' : '') + '</html>']));
   Object.assign(payloads, {
-    '/api/auth-config': { enabled: true, publishableKey: 'pk_test_do_not_print', premiumSalesEnabled: false, demoAllowed: false },
+    '/api/auth-config': { enabled: true, publishableKey: 'pk_test_do_not_print', proxyEnabled:true, premiumSalesEnabled: false, demoAllowed: false },
     '/api/advertising': { enabled: false },
     '/api/contact': { available: true },
     ...overrides
   });
   const fetcher = async (url, opts) => {
-    assert.equal(url.origin, origin);
+    assert.equal(url.origin, deployment);
     assert.equal(opts.method, 'GET');
     assert.equal(opts.credentials, 'omit');
     assert.equal(opts.redirect, 'error');
@@ -72,4 +72,32 @@ test('origin validation rejects insecure, non-origin and credential inputs', () 
   assert.equal(validateOrigin(origin),origin);
   for(const url of ['http://candidate.example.test','https://user:pass@example.test','https://example.test/other','https://example.test/?q=1','https://example.test:444','https://example.test/#q'])
     assert.throws(()=>validateOrigin(url));
+});
+
+test('preflight rejects unsafe or incomplete identity configuration on Preview', async () => {
+  const valid = {enabled:true,publishableKey:'pk_test_fixture',proxyEnabled:true,demoAllowed:false,premiumSalesEnabled:false};
+  for (const patch of [
+    {demoAllowed:undefined}, {demoAllowed:'false'}, {proxyEnabled:undefined},
+    {proxyEnabled:'true'}, {publishableKey:'pk_test_'}, {publishableKey:'pk_live_fixture'}
+  ]) {
+    const report = await runPreflight(origin,mock({overrides:{'/api/auth-config':{...valid,...patch}}}).fetcher);
+    assert.equal(report.publicReadOnlySmokePassed,false,JSON.stringify(patch));
+    assert.equal(report.technicalReleaseGatePassed,false,JSON.stringify(patch));
+  }
+});
+test('preflight distinguishes production from Preview credentials and never displays keys', async () => {
+  for (const deployment of ['https://momentumvelo.app','https://www.momentumvelo.app','https://momentum-velo.vercel.app',origin]) {
+    const production = deployment !== origin;
+    const goodKey = production ? 'pk_live_fixture' : 'pk_test_fixture';
+    const badKey = production ? 'pk_test_wrong' : 'pk_live_wrong';
+    for (const [key,expected] of [[goodKey,true],[badKey,false]]) {
+      const fixture=mock({deployment,overrides:{'/api/auth-config':{
+        enabled:true,publishableKey:key,proxyEnabled:!production,premiumSalesEnabled:false,demoAllowed:false
+      }}});
+      const report=await runPreflight(deployment,fixture.fetcher);
+      assert.equal(report.publicReadOnlySmokePassed,expected);
+      assert.equal(report.technicalReleaseGatePassed,expected);
+      assert.doesNotMatch(JSON.stringify(report),/pk_(?:test|live)_/);
+    }
+  }
 });

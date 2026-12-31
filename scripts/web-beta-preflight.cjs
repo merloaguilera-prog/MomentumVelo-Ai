@@ -9,6 +9,9 @@ const PAGES = Object.freeze([
   ['/legal', 'id="privacidad"'], ['/eliminar-cuenta', 'id="deletion-title"']
 ]);
 const DEFAULT_ORIGIN = 'https://momentumvelo.app';
+// Only these established production entry points may report live credentials.
+// A different HTTPS origin is treated as an isolated review deployment.
+const PRODUCTION_ORIGINS = new Set([DEFAULT_ORIGIN, 'https://www.momentumvelo.app', 'https://momentum-velo.vercel.app']);
 function validateOrigin(value) {
   const u = new URL(value);
   if (u.protocol !== 'https:' || u.username || u.password || u.port ||
@@ -53,11 +56,15 @@ async function runPreflight(origin = DEFAULT_ORIGIN, fetcher = globalThis.fetch)
   const ads = await request(fetcher, origin, '/api/advertising', 'json');
   const contact = await request(fetcher, origin, '/api/contact', 'json');
   const config = auth.value;
+  const keyMode = typeof config?.publishableKey === 'string'
+    ? /^pk_(live|test)_[A-Za-z0-9_+/=-]+$/.exec(config.publishableKey)?.[1] : undefined;
+  const expectedKeyMode = PRODUCTION_ORIGINS.has(origin) ? 'live' : 'test';
   const checks = {
     publicRoutes: routes.every(r => r.ok),
     managedAuthConfigured: config?.enabled === true &&
-      typeof config.publishableKey === 'string' && /^pk_(?:live|test)_/.test(config.publishableKey) &&
-      config.demoAllowed !== true,
+      Boolean(keyMode) && typeof config.proxyEnabled === 'boolean' &&
+      config.demoAllowed === false,
+    authEnvironmentIsolated: keyMode === expectedKeyMode,
     premiumSalesDisabled: config?.premiumSalesEnabled === false,
     sponsorshipDisabled: ads.value?.enabled === false,
     contactConfigured: contact.value?.available === true,
@@ -65,8 +72,9 @@ async function runPreflight(origin = DEFAULT_ORIGIN, fetcher = globalThis.fetch)
   };
   return {
     origin, routes, checks,
+    expectedAuthMode: expectedKeyMode,
     publicReadOnlySmokePassed: checks.publicRoutes && checks.managedAuthConfigured &&
-      checks.premiumSalesDisabled && checks.sponsorshipDisabled,
+      checks.authEnvironmentIsolated && checks.premiumSalesDisabled && checks.sponsorshipDisabled,
     technicalReleaseGatePassed: Object.values(checks).every(Boolean),
     manualChecksRequired: [
       'Managed signup, email verification, sign-in, session and sign-out using an authorized test account.',

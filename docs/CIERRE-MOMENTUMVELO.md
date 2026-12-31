@@ -35,6 +35,12 @@ la página legal; los datos pendientes de identificación siguen indicados como 
   contenido específico de una Preview; no equivale por sí sola a probar la
   navegación del candidato, firma ni distribución Play.
 
+### Revisión del 31/12 — Android 16 y configuración de acceso
+
+- El candidato `990956a196abaa2012f5469a23e98a80093a31b8` terminó con los tres trabajos de CI correctos (run 52979924320): 271 pruebas web, compilación APK/AAB y lint, arranque Android y recorrido web del candidato en emulador API 36. No se acredita firma de distribución, alta real de cuenta ni publicación.
+- Se reproducen dos falsos positivos del preflight: aceptar una respuesta de autenticación incompleta y permitir un modo de claves contrario al origen. La comprobación exige `demoAllowed: false`, `proxyEnabled` booleano y formato de clave no vacío. Los orígenes productivos conocidos requieren `pk_live`, cualquier otro origen HTTPS de revisión requiere `pk_test`; esto comprueba indicadores públicos, no autentica una cuenta ni prueba por sí solo el entorno de despliegue. Las siete pruebas dirigidas pasan localmente sin llamadas externas.
+- Pendientes de salida: ciclo real autorizado de cuenta, recepción de soporte y revisión legal aprobada. Premium, patrocinio y detector experimental quedan fuera de esta entrega gratuita.
+
 ### Criterios de cierre
 
 Ejecutar `npm run beta:preflight -- https://momentumvelo.app` (GET, sin datos
