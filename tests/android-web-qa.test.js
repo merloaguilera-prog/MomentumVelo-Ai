@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs/promises");
 const os = require("node:os");
 const path = require("node:path");
-const { isAndroidStartUrl, chromeForeground, waitForProbe, staticPath, startCandidateServer } = require("../android/web-qa-core.cjs");
+const { isAndroidStartUrl, chromeForeground, waitForProbe, staticPath, CANDIDATE_ORIGIN, candidateResponse, protectCandidateContext } = require("../android/web-qa-core.cjs");
 
 test("only the production Android start URL (not a previous asset or another origin) matches", () => {
   assert.equal(isAndroidStartUrl("https://momentumvelo.app/mercados?source=android"), true);
@@ -49,25 +49,51 @@ test("checkout serving resolves clean public routes without exposing private pat
     assert.equal(staticPath(value), null, value);
 });
 
-test("candidate loopback server returns actual files, rejects writes, does not simulate authentication", async () => {
+test("candidate interception serves checkout bytes, rejects writes and fails closed for authentication", async () => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "mv-android-qa-"));
   await fs.writeFile(path.join(dir, "index.html"), '<h1 id="mv-title">Fixture</h1>');
   await fs.writeFile(path.join(dir, "mercados.html"), '<h1 id="markets-title">Mercados</h1>');
   await fs.writeFile(path.join(dir, ".env"), "SECRET=not-exposed");
-  const server = await startCandidateServer(dir);
+  await fs.symlink(__filename, path.join(dir, "escape.js"));
+  const request = (url, method = "GET") => candidateResponse(dir, CANDIDATE_ORIGIN + url, method);
   try {
-    let r = await fetch(server.origin + "/mercados?source=android");
+    let r = await request("/mercados?source=android");
     assert.equal(r.status, 200);
-    assert.match(await r.text(), /markets-title/);
-    assert.match(r.headers.get("cache-control"), /no-store/);
-    r = await fetch(server.origin + "/api/auth-config");
+    assert.match(r.body.toString(), /markets-title/);
+    assert.equal(r.headers["cache-control"], "no-store");
+    assert.equal(r.headers["content-security-policy"], "connect-src 'self'");
+    assert.equal((await request("/mercados", "HEAD")).body, "");
+    r = await request("/api/auth-config");
     assert.equal(r.status, 503);
-    assert.equal((await r.json()).enabled, undefined);
-    r = await fetch(server.origin + "/api/advertising");
-    assert.deepEqual(await r.json(), { enabled: false });
-    assert.equal((await fetch(server.origin + "/.env")).status, 404);
-    assert.equal((await fetch(server.origin + "/api/checkout", { method:"POST" })).status, 405);
-  } finally { await server.close(); await fs.rm(dir, {recursive:true,force:true}); }
+    assert.equal(JSON.parse(r.body).enabled, undefined);
+    r = await request("/api/advertising");
+    assert.deepEqual(JSON.parse(r.body), { enabled: false });
+    assert.equal((await request("/.env")).status, 404);
+    assert.equal((await request("/escape.js")).status, 404);
+    assert.equal((await request("/api/checkout", "POST")).status, 405);
+    assert.equal(await candidateResponse(dir, "https://momentumvelo.app/api/auth-config", "GET"), null);
+    assert.equal(await candidateResponse(dir, CANDIDATE_ORIGIN + ".evil.example/", "GET"), null);
+  } finally { await fs.rm(dir, {recursive:true,force:true}); }
+});
+
+test("context routing intercepts the complete journey, never forwards external HTTP requests", async () => {
+  const root = path.join(__dirname, "..");
+  let handler;
+  await protectCandidateContext({route: async (glob, fn) => { assert.equal(glob, "**/*"); handler = fn; }}, root);
+  const simulate = async (url, method = "GET") => {
+    let result;
+    await handler({request: () => ({url: () => url, method: () => method}),
+      abort: async reason => { result = {reason}; },
+      fulfill: async response => { result = response; },
+      continue: () => { throw Error("Candidate network request escaped interception"); }});
+    return result;
+  };
+  const page = await simulate(CANDIDATE_ORIGIN + "/");
+  assert.equal(page.status, 200);
+  assert.match(page.body.toString(), /id="mv-title"/);
+  assert.equal((await simulate(CANDIDATE_ORIGIN + "/api/auth-config")).status, 503);
+  assert.equal((await simulate("https://momentumvelo.app/")).reason, "blockedbyclient");
+  assert.equal((await simulate("https://checkout.stripe.com/", "POST")).reason, "blockedbyclient");
 });
 
 test("actual checked-out candidate exposes the controls required by the Android journey", async () => {

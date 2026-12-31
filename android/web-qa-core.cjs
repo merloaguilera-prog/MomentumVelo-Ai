@@ -1,11 +1,11 @@
 "use strict";
 const assert = require("node:assert/strict");
-const http = require("node:http");
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const { setTimeout: delay } = require("node:timers/promises");
 
 const PRODUCTION = "https://momentumvelo.app";
+const CANDIDATE_ORIGIN = "https://candidate.momentumvelo.invalid";
 const CONTENT_TYPES = {
   ".html": "text/html; charset=utf-8", ".js": "application/javascript; charset=utf-8",
   ".css": "text/css; charset=utf-8", ".webmanifest": "application/manifest+json",
@@ -44,8 +44,8 @@ async function waitForProbe(probe, { timeout = 20000, interval = 250, now = Date
 function staticPath(requestPath) {
   let pathname;
   try {
-    const url = new URL(requestPath, "http://127.0.0.1");
-    if (url.origin !== "http://127.0.0.1") return null;
+    const url = new URL(requestPath, CANDIDATE_ORIGIN);
+    if (url.origin !== CANDIDATE_ORIGIN) return null;
     pathname = decodeURIComponent(url.pathname);
   } catch { return null; }
   if (pathname === "/") return "index.html";
@@ -58,72 +58,67 @@ function staticPath(requestPath) {
   return Object.hasOwn(CONTENT_TYPES, path.extname(pathname)) ? pathname.slice(1) : null;
 }
 
-async function startCandidateServer(root) {
-  root = await fs.realpath(root);
-  const server = http.createServer(async (req, res) => {
-    res.setHeader("Cache-Control", "no-store");
-    if (req.method !== "GET" && req.method !== "HEAD") { res.writeHead(405).end(); return; }
-    // Real candidate front-end, deliberately no credentials, vendors or writes.
-    let requestUrl;
-    try { requestUrl = new URL(req.url, "http://127.0.0.1"); } catch { res.writeHead(400).end(); return; }
-    if (requestUrl.origin !== "http://127.0.0.1") { res.writeHead(404).end(); return; }
-    if (requestUrl.pathname === "/api/auth-config") {
-      res.writeHead(503, { "Content-Type": "application/json" }).end('{"error":"Access deliberately unavailable in isolated candidate check"}');
-      return;
-    }
-    if (requestUrl.pathname === "/api/advertising" || requestUrl.pathname === "/api/contact") {
-      res.writeHead(200, { "Content-Type": "application/json" }).end(requestUrl.pathname === "/api/contact" ? '{"available":false}' : '{"enabled":false}');
-      return;
-    }
-    try {
-      const file = staticPath(req.url);
-      if (!file) { res.writeHead(404).end(); return; }
-      const resolved = await fs.realpath(path.join(root, file));
-      if (!resolved.startsWith(root + path.sep)) { res.writeHead(404).end(); return; }
-      const data = await fs.readFile(resolved);
-      res.writeHead(200, { "Content-Type": CONTENT_TYPES[path.extname(file)] });
-      res.end(req.method === "HEAD" ? undefined : data);
-    } catch { res.writeHead(404).end(); }
+// Intercept the candidate origin in the browser itself. No emulator TCP
+// forwarding, listening server, production APIs, credentials or writes.
+async function candidateResponse(root, requestUrl, method) {
+  const response = (status, body = "", type = "text/plain; charset=utf-8") => ({
+    status, headers: { "cache-control": "no-store", "content-type": type,
+      "content-security-policy": "connect-src 'self'" },
+    body: method === "HEAD" ? "" : body
   });
-  await new Promise((resolve, reject) => {
-    server.once("error", reject);
-    server.listen(0, "127.0.0.1", resolve);
-  });
-  const port = server.address().port;
-  return { port, origin: "http://127.0.0.1:" + port, close: () => new Promise(resolve => {
-    server.close(resolve);
-    server.closeAllConnections();
-  }) };
+  let url;
+  try { url = new URL(requestUrl); } catch { return response(400); }
+  if (url.origin !== CANDIDATE_ORIGIN || url.username || url.password) return null;
+  if (method !== "GET" && method !== "HEAD") return response(405);
+  if (url.pathname === "/api/auth-config") {
+    return response(503, '{"error":"Access deliberately unavailable in isolated candidate check"}', "application/json");
+  }
+  if (url.pathname === "/api/advertising" || url.pathname === "/api/contact") {
+    return response(200, url.pathname === "/api/contact" ? '{"available":false}' : '{"enabled":false}', "application/json");
+  }
+  try {
+    const file = staticPath(url.pathname + url.search);
+    if (!file) return response(404);
+    const resolved = await fs.realpath(path.join(root, file));
+    if (!resolved.startsWith(root + path.sep) || resolved !== path.join(root, file)) return response(404);
+    return response(200, await fs.readFile(resolved), CONTENT_TYPES[path.extname(file)]);
+  } catch { return response(404); }
 }
 
-async function verifyCandidateNavigation(page, origin, checks = []) {
+async function protectCandidateContext(context, root) {
+  root = await fs.realpath(root);
+  await context.route("**/*", async route => {
+    const request = route.request();
+    const response = await candidateResponse(root, request.url(), request.method());
+    if (response === null) return route.abort("blockedbyclient");
+    return route.fulfill(response);
+  });
+}
+
+async function verifyCandidateNavigation(page, origin, checks = [], stage = () => {}) {
   const matches = pathname => url => url.origin === origin && url.pathname === pathname;
   const marker = async (pathname, selector) => {
     await page.waitForURL(matches(pathname), { waitUntil: "domcontentloaded" });
     await page.locator(selector).waitFor({ state: "visible", timeout: 15000 });
   };
-  // Only the checked-out web assets are exercised here. The separately
-  // reported production TWA smoke test still uses the real provider.
-  await page.route("**/*", route => {
-    try {
-      if (new URL(route.request().url()).origin === origin) return route.continue();
-    } catch {}
-    return route.abort("blockedbyclient");
-  });
+  stage("candidate_home");
   await page.goto(origin, { waitUntil: "domcontentloaded" });
   await marker("/", "#mv-title");
   const privacy = page.locator(".privacy-notice button");
   if (await privacy.isVisible()) await privacy.click();
+  stage("home_to_markets");
   await page.locator(".mv-neon-button[href='/mercados']").click();
   await marker("/mercados", "#markets-title");
   await page.locator("#global-assets a").first().waitFor({state:"visible"});
   checks.push("home_to_markets");
+  stage("asset_detail");
   await page.locator("#global-search").fill("Apple");
   await page.locator("#global-assets").getByRole("link", { name: "Apple", exact: true }).click();
   await page.waitForURL(url => matches("/mercados")(url) && url.searchParams.get("activo") === "NASDAQ:AAPL");
   await page.locator("#market-note").waitFor({ state: "visible" });
   assert.match(await page.locator("#quote-title").innerText(), /Apple/);
   checks.push("asset_detail");
+  stage("back_forward");
   await page.goBack({ waitUntil: "domcontentloaded" });
   await marker("/mercados", "#global-search");
   assert.equal(new URL(page.url()).searchParams.has("activo"), false);
@@ -131,25 +126,29 @@ async function verifyCandidateNavigation(page, origin, checks = []) {
   await page.waitForURL(url => matches("/mercados")(url) && url.searchParams.get("activo") === "NASDAQ:AAPL");
   await page.locator("#market-note").waitFor({ state: "visible" });
   checks.push("back_forward");
+  stage("tools_home");
   await page.locator("a.brand").click();
   await marker("/", "#mv-title");
   for (const [pathname, title] of [["/radar", "#radar-title"], ["/practica", "#practice-title"], ["/comparar", "#compare-title"]]) {
+    stage("tool_" + pathname.slice(1));
     await page.locator('.mv-tool-grid a[href="' + pathname + '"]').click();
     await marker(pathname, title);
     checks.push(pathname.slice(1));
     await page.goBack({ waitUntil: "domcontentloaded" });
     await marker("/", "#mv-title");
   }
+  stage("auth_unavailable_fails_closed");
   await page.locator("[data-auth-link]").click();
   await marker("/login", "[data-auth-connection]");
   await page.locator("[data-auth-retry]").waitFor({ state: "visible", timeout: 15000 });
   assert.equal(await page.locator("[data-auth-view]").isVisible(), false);
   assert.equal(await page.locator("[data-managed-auth]").isVisible(), false);
   checks.push("auth_unavailable_fails_closed");
+  stage("return_to_home");
   await page.locator(".auth-back").click();
   await marker("/", "#mv-title");
   checks.push("return_to_home");
   return checks;
 }
 
-module.exports = { isAndroidStartUrl, chromeForeground, waitForProbe, staticPath, startCandidateServer, verifyCandidateNavigation };
+module.exports = { isAndroidStartUrl, chromeForeground, waitForProbe, staticPath, CANDIDATE_ORIGIN, candidateResponse, protectCandidateContext, verifyCandidateNavigation };

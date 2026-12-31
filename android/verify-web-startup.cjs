@@ -3,9 +3,9 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { execFileSync } = require('node:child_process');
+const { execFileSync, spawnSync } = require('node:child_process');
 const { _android: android } = require('playwright-core');
-const { isAndroidStartUrl, chromeForeground, waitForProbe, startCandidateServer, verifyCandidateNavigation } = require('./web-qa-core.cjs');
+const { isAndroidStartUrl, chromeForeground, waitForProbe } = require('./web-qa-core.cjs');
 
 const PACKAGE = 'app.momentumvelo';
 const ORIGIN = 'https://momentumvelo.app';
@@ -15,9 +15,6 @@ const report = {
   web_target: ORIGIN,
   browser_preparation: 'Disposable emulator; Chrome first-run disabled by test flags',
   native_launches: [],
-  candidate_web_navigation_verified: false,
-  candidate_web_scope: 'Checked-out static web on Android 16 via emulator loopback; providers and real accounts excluded',
-  candidate_web_checks: [],
   asset_navigation_verified: false,
   note_persistence_verified: false,
   note_cleanup_verified: false,
@@ -55,30 +52,6 @@ async function waitForChrome(serial) {
   } catch (error) {
     fs.writeFileSync(path.join(output, 'web-foreground-failure.txt'), activities);
     throw error;
-  }
-}
-
-async function checkCandidateWeb(context, serial) {
-  const server = await startCandidateServer(path.resolve(__dirname, '..'));
-  let candidatePage, mapped = false;
-  try {
-    adb('-s', serial, 'reverse', 'tcp:' + server.port, 'tcp:' + server.port);
-    mapped = true;
-    candidatePage = await context.newPage();
-    await verifyCandidateNavigation(candidatePage, server.origin, report.candidate_web_checks);
-    await candidatePage.screenshot({ path: path.join(output, 'candidate-web-return-home.png') });
-    report.candidate_web_navigation_verified = true;
-  } catch (error) {
-    if (candidatePage && !candidatePage.isClosed()) {
-      await candidatePage.screenshot({ path: path.join(output, 'candidate-web-failure.png') }).catch(() => {});
-    }
-    throw error;
-  } finally {
-    await candidatePage?.close().catch(() => {});
-    if (mapped) {
-      try { adb('-s', serial, 'reverse', '--remove', 'tcp:' + server.port); } catch {}
-    }
-    await server.close();
   }
 }
 
@@ -190,9 +163,6 @@ async function main() {
     report.login_form_verified = true;
     verifyNoNativeCrash(serial);
 
-    stage = 'checked_out_candidate_navigation';
-    await checkCandidateWeb(context, serial);
-    verifyNoNativeCrash(serial);
     report.passed = true;
   } catch (error) {
     report.failure_stage = stage;
@@ -211,4 +181,13 @@ async function main() {
   }
 }
 
-main();
+// Only after the production TWA and its browser/device connection are closed,
+// run the checkout journey in an independent process and clean Chrome session.
+// Both suites remain required; the production evidence is reported separately.
+main().then(() => {
+  if (!report.passed) return;
+  const candidate = spawnSync(process.execPath, [path.join(__dirname, 'verify-candidate-web.cjs'), output], {
+    stdio: 'inherit', timeout: 300000
+  });
+  if (candidate.error || candidate.status !== 0) process.exitCode = 1;
+}).catch(() => { process.exitCode = 1; });
