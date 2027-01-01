@@ -1,0 +1,29 @@
+name: Research - frozen TAIEX 2026 validation
+on:
+  pull_request:
+    branches: [research/twse-index-validation-20261224]
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: read
+concurrency:
+  group: research-taiex-2026-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+jobs:
+  frozen-validation:
+    if: github.event.pull_request.number == 62 && github.event.pull_request.head.ref == 'research/relative-analog-lift-20261225' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Confirm frozen model and protocol unchanged
+        run: |
+          git diff --exit-code 7aa8b1d90b01282cc789519fc19ba01ba7770486 HEAD -- anticipation-core.js scripts/research-execution-cli.cjs scripts/research-execution-offsets.cjs scripts/research-execution-audit.cjs scripts/research-adaptive-candidate.cjs scripts/research-relative-analog.cjs scripts/research-import-twse.py docs/experiments/RELATIVE-ANALOG-HYPOTHESIS-20261225.md
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '22'
+      - name: Retrieve official data and evaluate without publishing raw records
+        run: python3 scripts/research-run-frozen-taiex.py
