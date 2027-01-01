@@ -293,3 +293,12 @@ test("local cleanup removes only MomentumVelo data, covers both stores and repor
   assert.deepEqual(clearLocalData([blocked]), { removed: 1, failed: true });
   assert.equal(blocked.values.get("momentumvelo.blocked"), "keep");
 });
+
+test("production refuses a test identity before any account deletion or provider access", () => scenario(async f => {
+  process.env.VERCEL_ENV = "production";
+  const res = await f.request();
+  assert.equal(res.code, 503);
+  assert.equal(f.calls.length, 0);
+  assert.deepEqual(mutations(f), []);
+  assert.equal(f.stripeCalls.length, 0);
+}));

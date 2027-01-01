@@ -3,9 +3,9 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { execFileSync } = require('node:child_process');
-const { setTimeout: delay } = require('node:timers/promises');
+const { execFileSync, spawnSync } = require('node:child_process');
 const { _android: android } = require('playwright-core');
+const { isAndroidStartUrl, chromeForeground, waitForProbe } = require('./web-qa-core.cjs');
 
 const PACKAGE = 'app.momentumvelo';
 const ORIGIN = 'https://momentumvelo.app';
@@ -29,18 +29,30 @@ function adb(...args) {
 }
 
 async function waitForAppPage(context) {
-  const deadline = Date.now() + 45000;
-  while (Date.now() < deadline) {
-    const page = context.pages().find(p => {
+  // A background custom tab from a previous launch is not launch evidence.
+  return waitForProbe(async () => {
+    for (const page of context.pages()) {
+      if (!isAndroidStartUrl(page.url()) || page.isClosed()) continue;
       try {
-        const url = new URL(p.url());
-        return url.origin === ORIGIN && url.pathname === '/mercados';
-      } catch { return false; }
-    });
-    if (page) return page;
-    await delay(250);
+        const visible = await page.locator('html').evaluate(() => document.visibilityState === 'visible', undefined, { timeout: 2000 });
+        if (visible && isAndroidStartUrl(page.url())) return page;
+      } catch (_) { /* A navigated or closed tab may disappear between samples. */ }
+    }
+    return null;
+  }, { timeout: 45000 });
+}
+
+async function waitForChrome(serial) {
+  let activities = '';
+  try {
+    await waitForProbe(() => {
+      activities = adb('-s', serial, 'shell', 'dumpsys', 'activity', 'activities');
+      return chromeForeground(activities);
+    }, { timeout: 20000, interval: 500 });
+  } catch (error) {
+    fs.writeFileSync(path.join(output, 'web-foreground-failure.txt'), activities);
+    throw error;
   }
-  throw new Error('The APK did not open the expected MomentumVelo page');
 }
 
 async function verifyMarketPage(page) {
@@ -99,12 +111,10 @@ async function main() {
         '-f', '0x10200000', '-n', `${PACKAGE}/.LauncherActivity`);
       assert.match(launched, /^Status:\s*ok\s*$/m);
       assert.doesNotMatch(launched, /Error:|Exception/);
+      await waitForChrome(serial);
       page = await waitForAppPage(context);
       await verifyMarketPage(page);
-      const activities = adb('-s', serial, 'shell', 'dumpsys', 'activity', 'activities');
-      const foreground = activities.match(/(?:mResumedActivity|topResumedActivity)[^\n]*/)?.[0] || '';
-      assert.match(foreground, /com\.android\.chrome\//);
-      assert.doesNotMatch(foreground, /FirstRun/);
+      await waitForChrome(serial);
       verifyNoNativeCrash(serial);
       await page.screenshot({ path: path.join(output, `web-startup-${number}.png`) });
       report.native_launches.push({ number, web_content_verified: true, browser_first_run: false });
@@ -115,6 +125,7 @@ async function main() {
     // Bring the app back after the last background/resume check.
     adb('-s', serial, 'shell', 'am', 'start', '-W', '-a', 'android.intent.action.MAIN',
       '-c', 'android.intent.category.LAUNCHER', '-f', '0x10200000', '-n', `${PACKAGE}/.LauncherActivity`);
+    await waitForChrome(serial);
     page = await waitForAppPage(context);
     await page.locator('#global-search').fill('Apple');
     await page.locator('#global-assets').getByRole('link', { name: 'Apple', exact: true }).click();
@@ -151,6 +162,7 @@ async function main() {
     await page.screenshot({ path: path.join(output, 'android-login-form.png') });
     report.login_form_verified = true;
     verifyNoNativeCrash(serial);
+
     report.passed = true;
   } catch (error) {
     report.failure_stage = stage;
@@ -169,4 +181,13 @@ async function main() {
   }
 }
 
-main();
+// Only after the production TWA and its browser/device connection are closed,
+// run the checkout journey in an independent process and clean Chrome session.
+// Both suites remain required; the production evidence is reported separately.
+main().then(() => {
+  if (!report.passed) return;
+  const candidate = spawnSync(process.execPath, [path.join(__dirname, 'verify-candidate-web.cjs'), output], {
+    stdio: 'inherit', timeout: 300000
+  });
+  if (candidate.error || candidate.status !== 0) process.exitCode = 1;
+}).catch(() => { process.exitCode = 1; });

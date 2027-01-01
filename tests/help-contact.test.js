@@ -33,6 +33,7 @@ test("help links preserve the requested subject in the contact form", () => {
 async function withContact(send, run) {
   const originalFetch = global.fetch;
   const originalEnv = { ...process.env };
+  process.env.VERCEL_ENV = "production";
   process.env.RESEND_API_KEY = "fixture-no-network";
   process.env.SUPPORT_EMAIL_TO = "support@example.com";
   process.env.SUPPORT_EMAIL_FROM = "Support <sender@example.com>";
@@ -50,7 +51,7 @@ async function withContact(send, run) {
     });
   } finally {
     global.fetch = originalFetch;
-    for (const key of ["RESEND_API_KEY", "SUPPORT_EMAIL_TO", "SUPPORT_EMAIL_FROM"]) {
+    for (const key of ["VERCEL_ENV", "RESEND_API_KEY", "SUPPORT_EMAIL_TO", "SUPPORT_EMAIL_FROM"]) {
       if (originalEnv[key] === undefined) delete process.env[key];
       else process.env[key] = originalEnv[key];
     }
@@ -141,3 +142,43 @@ test("public availability never contacts the provider or reveals sender, recipie
       });
     }finally{AbortSignal.timeout=realTimeout;clearTimeout(guard);}
   });
+
+test("support prevents real recipients in non-production and simulated recipients in production", async () => {
+  const sends=[];
+  await withContact(async (_url, options)=>{
+    sends.push(JSON.parse(options.body));
+    return {ok:true,status:200,json:async()=>({id:"fixture-email-id"})};
+  }, async contact=>{
+    for (const env of ["preview","development",undefined,"unexpected"]) {
+      if (env === undefined) delete process.env.VERCEL_ENV;
+      else process.env.VERCEL_ENV=env;
+      process.env.SUPPORT_EMAIL_TO="support@example.com";
+      assert.deepEqual((await contact({},{method:"GET"})).body,{available:false});
+      assert.equal((await contact()).code,503);
+      process.env.SUPPORT_EMAIL_TO="delivered+qa@resend.dev";
+      assert.deepEqual((await contact({},{method:"GET"})).body,{available:true});
+      assert.equal((await contact()).code,200);
+    }
+    process.env.VERCEL_ENV="production";
+    for (const destination of ["delivered@resend.dev","bounced+qa@resend.dev","suppressed@resend.dev","unrecognized@resend.dev"]) {
+      process.env.SUPPORT_EMAIL_TO=destination;
+      assert.deepEqual((await contact({},{method:"GET"})).body,{available:false});
+      assert.equal((await contact()).code,503);
+    }
+    assert.equal(sends.length,4);
+    assert.ok(sends.every(send=>send.to[0]==="delivered+qa@resend.dev"));
+  });
+});
+test("support rejects unusable secrets and header or address control characters before calling provider",async()=>{
+  await withContact(()=>{throw new Error("Unexpected email send");},async contact=>{
+    for(const key of [" ","fixture\ninvalid","fixture invalid"]){
+      process.env.RESEND_API_KEY=key;
+      assert.deepEqual((await contact({},{method:"GET"})).body,{available:false});
+      assert.equal((await contact()).code,503);
+    }
+    process.env.RESEND_API_KEY="fixture-no-network";
+    for(const changes of [{topic:"Ayuda\r\nX-Test: test"},{email:"test\u0000@example.com"},{name:"Test\u0000User"},{message:"Mensaje válido\u0000 no permitido"}]){
+      assert.equal((await contact(changes)).code,400);
+    }
+  });
+});

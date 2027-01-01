@@ -1,12 +1,22 @@
 const { createHash } = require("node:crypto");
   const { authorizedParties } = require("./_clerk");
   const text = value => typeof value === "string" ? value.trim() : "";
-  const validEmail = value => /^[^\s@<>,]+@[^\s@<>,]+\.[^\s@<>,]+$/.test(value);
+  const hasControl = value => /[\x00-\x1f\x7f]/.test(value);
+  const validEmail = value => !hasControl(value) && /^[^\s@<>,]+@[^\s@<>,]+\.[^\s@<>,]+$/.test(value);
+  // Resend documents these addresses for simulated deliveries. Treat unknown
+  // environments as non-production; a shared config must never email a real
+  // support inbox from verification or report sandbox-only delivery as live.
+  const isResendTestDomain = value => /@resend\.dev$/i.test(value);
+  const isResendTestRecipient = value => /^(?:(?:delivered|bounced|complained)(?:\+[a-z0-9._-]+)?|suppressed)@resend\.dev$/i.test(value);
   function contactConfigured() {
     const sender = text(process.env.SUPPORT_EMAIL_FROM);
+    const recipient = text(process.env.SUPPORT_EMAIL_TO);
+    const key = text(process.env.RESEND_API_KEY);
+    const production = process.env.VERCEL_ENV === "production";
     const senderEmail = sender.includes("<") ? /^.*<([^<>]+)>$/.exec(sender)?.[1] : sender;
-    return Boolean(process.env.RESEND_API_KEY && validEmail(text(process.env.SUPPORT_EMAIL_TO))
-      && !/[\r\n]/.test(sender) && senderEmail && validEmail(senderEmail));
+    return Boolean(key && !/\s/.test(key) && !hasControl(key) && validEmail(recipient)
+      && (production ? !isResendTestDomain(recipient) : isResendTestRecipient(recipient))
+      && !hasControl(sender) && senderEmail && validEmail(senderEmail));
   }
   function escapeHtml(value) {
     return value.replace(/[&<>"']/g, character => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" })[character]);
@@ -30,6 +40,7 @@ const { createHash } = require("node:crypto");
     if (text(body.website)) return res.status(200).json({ received: false, ignored: true });
     const name=text(body.name), email=text(body.email).toLowerCase(), topic=text(body.topic), message=text(body.message);
     if (name.length<2 || name.length>80 || !validEmail(email) || email.length>180 || topic.length>80
+        || hasControl(name) || hasControl(topic) || /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(message)
         || message.length<10 || message.length>3000 || body.acceptedPrivacy!==true) {
       return res.status(400).json({ error: "Revisa tu nombre, correo, consulta y la aceptación de privacidad." });
     }
@@ -49,7 +60,7 @@ const { createHash } = require("node:crypto");
     let providerStatus=null;
     try {
       const response=await fetch("https://api.resend.com/emails",{
-        method:"POST",headers:{Authorization:`Bearer ${process.env.RESEND_API_KEY}`,"Content-Type":"application/json","Idempotency-Key":idempotencyKey},
+        method:"POST",headers:{Authorization:`Bearer ${text(process.env.RESEND_API_KEY)}`,"Content-Type":"application/json","Idempotency-Key":idempotencyKey},
         body:emailBody,signal:AbortSignal.timeout(10000)
       });
       providerStatus=response.status;

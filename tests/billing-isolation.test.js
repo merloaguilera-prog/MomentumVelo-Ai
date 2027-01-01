@@ -142,3 +142,13 @@ test("test Checkout and portal send Preview return URLs to Stripe and reject a l
     assert.equal(calls.length, 2);
   } finally { process.env = old; }
 });
+
+test("billing shares the strict environment boundary: production cannot use test keys and unknown cannot use live keys", () => {
+  assert.equal(billingMode({ ...testEnv, VERCEL_ENV: "production" }), null);
+  for (const stage of [undefined, "", "staging"]) {
+    assert.equal(billingMode({ ...testEnv, VERCEL_ENV: stage, STRIPE_SECRET_KEY: "sk_live_fixture",
+      CLERK_SECRET_KEY: "sk_live_fixture", NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: "pk_live_fixture" }), null);
+  }
+  assert.equal(billingMode({ ...testEnv, STRIPE_SECRET_KEY: "sk_test_" }), null);
+  assert.equal(billingMode({ ...testEnv, NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: "pk_test_" }), null);
+});

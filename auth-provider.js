@@ -336,9 +336,10 @@
       if (!response.ok) throw new Error("No se pudo consultar la configuración de acceso seguro.");
       const config = await withTimeout(response.json(), remaining());
       premiumSalesEnabled = config.premiumSalesEnabled === true;
-      // Only an explicitly unconfigured instance may use the local demo.
-      // An outage or a partial Clerk configuration must never create local accounts.
-      if (config.enabled === false && !config.publishableKey) {
+      // Require both server opt-in and a loopback browser origin. Never turn
+      // missing production credentials (or an old cached response) into demo access.
+      const loopback = ["localhost", "127.0.0.1", "[::1]"].includes(new URL(window.location.origin).hostname);
+      if (config.enabled === false && !config.publishableKey && config.demoAllowed === true && loopback) {
         finishConnection();
         const localView = document.querySelector("[data-auth-view]");
         if (localView) localView.hidden = false;

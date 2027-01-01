@@ -1,3 +1,5 @@
+const { clerkKeys, clerkMode } = require("./_clerk-config");
+
 function decodeFrontendApiDomain(publishableKey) {
   try {
     const encoded = String(publishableKey || "").split("_")[2] || "";
@@ -19,16 +21,16 @@ module.exports = async function handler(req, res) {
     res.setHeader("Cache-Control", "no-store");
     return res.status(410).json({ error: "Legacy Clerk proxy is disabled." });
   }
-  const secretKey = process.env.CLERK_SECRET_KEY || "";
-  const publishableKey = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY || "";
+  const { secretKey, publishableKey } = clerkKeys();
   // Clerk's proxy guide requires forwarding to the canonical Frontend API host.
   // Do not derive the upstream from the publishable key: once proxying is enabled,
   // that domain can point back at the application/proxy and create a loop.
   const frontendApiDomain = "frontend-api.clerk.dev";
   const instanceFrontendApiDomain = decodeFrontendApiDomain(publishableKey);
 
-  if (!secretKey || !publishableKey || !instanceFrontendApiDomain) {
-    return res.status(503).json({ error: "Clerk proxy is not configured." });
+  if (!clerkMode() || !instanceFrontendApiDomain) {
+    res.setHeader("Cache-Control", "no-store");
+    return res.status(503).json({ error: "Clerk proxy is not configured for this environment." });
   }
 
   const path = Array.isArray(req.query.path) ? req.query.path.join("/") : String(req.query.path || "");
