@@ -1,4 +1,4 @@
-const { clerkKeys } = require("./_clerk-config");
+const { clerkKeys, clerkMode } = require("./_clerk-config");
 const { createClerkClient } = require("@clerk/backend");
 const Stripe = require("stripe");
 const { getAuthenticatedUser, authorizedParties } = require("./_clerk");
@@ -6,13 +6,6 @@ const { billingMode, stripeId } = require("./_billing");
 const { STRIPE_API_VERSION } = require("./_stripe-config");
 
 const recent = age => Number.isInteger(age) && age >= 0 && age < 10;
-function accountMode() {
-  const mode = /^sk_(test|live)_/.exec(clerkKeys().secretKey || "")?.[1];
-  if (!mode || (["preview", "development"].includes(process.env.VERCEL_ENV) && mode !== "test")) return null;
-  if (clerkKeys().publishableKey
-      && !clerkKeys().publishableKey.startsWith(`pk_${mode}_`)) return null;
-  return mode;
-}
 
 async function listAll(list, parameters) {
   const items = [];
@@ -42,7 +35,7 @@ module.exports = async function handler(req, res) {
   if (!authorizedParties().includes(req.headers.origin) || req.headers["sec-fetch-site"] === "cross-site") {
     return res.status(403).json({ error: "Utiliza la página de eliminación de MomentumVelo." });
   }
-  if (!accountMode()) return res.status(503).json({ error: "El acceso seguro no está disponible en este entorno." });
+  if (!clerkMode(process.env, { requirePublishableKey: false })) return res.status(503).json({ error: "El acceso seguro no está disponible en este entorno." });
   if (req.body?.confirmation !== "ELIMINAR" || req.body?.acceptConsequences !== true) {
     return res.status(400).json({ error: "Escribe ELIMINAR y confirma que entiendes las consecuencias." });
   }

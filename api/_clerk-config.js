@@ -11,11 +11,16 @@ function clerkKeys(env = process.env) {
 // Use the same environment boundary for the public form, proxy and token verification.
 function clerkMode(env = process.env, { requirePublishableKey = true } = {}) {
   const { secretKey, publishableKey } = clerkKeys(env);
-  const secretMode = /^sk_(live|test)_/.exec(secretKey)?.[1];
-  const publicMode = /^pk_(live|test)_/.exec(publishableKey)?.[1];
+  // A prefix alone is not a key; reject whitespace/control characters rather
+  // than returning enabled for configuration that cannot establish a session.
+  const valid = value => typeof value === "string" && !/[^\x21-\x7e]/.test(value);
+  const secretMode = valid(secretKey) ? /^sk_(live|test)_[!-~]+$/.exec(secretKey)?.[1] : null;
+  const publicMode = valid(publishableKey) ? /^pk_(live|test)_[!-~]+$/.exec(publishableKey)?.[1] : null;
   if (!secretMode || ((requirePublishableKey || publishableKey) && publicMode !== secretMode)) return null;
-  if (["preview", "development"].includes(env.VERCEL_ENV) && secretMode !== "test") return null;
-  return secretMode;
+  // Match support and release preflight: live only in explicitly identified
+  // Production. Preview, local development and unidentified environments are test-only.
+  const expectedMode = env.VERCEL_ENV === "production" ? "live" : "test";
+  return secretMode === expectedMode ? secretMode : null;
 }
 
 module.exports = { clerkKeys, clerkMode };

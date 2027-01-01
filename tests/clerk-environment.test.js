@@ -123,9 +123,49 @@ test("server-side identity validation never verifies a production token using a 
       assert.equal(await auth.getAuthenticatedUser(req), null);
     });
   }
+  for (const [mode, stage] of [["test", "production"], ["live", "staging"]]) {
+    await withEnv({ ...credentials(mode), VERCEL_ENV: stage }, async () => {
+      assert.equal(await auth.getAuthenticatedUser(req), null);
+    });
+  }
   assert.equal(checks, 0);
   await withEnv({ ...credentials("test"), VERCEL_ENV: "preview" }, async () => {
     assert.equal((await auth.getAuthenticatedUser(req)).userId, "user_fixture");
   });
   assert.equal(checks, 1);
+});
+
+test("production cannot bootstrap a test Clerk instance, including through the legacy proxy", async () => {
+  const previous = global.fetch;
+  let calls = 0;
+  global.fetch = async () => { calls++; return new Response("{}", { status: 200 }); };
+  try {
+    for (const direct of ["true", "false"]) {
+      await withEnv({ ...credentials("test"), VERCEL_ENV: "production", CLERK_USE_PROXY: direct }, async () => {
+        const res = response();
+        await authConfig({ method: "GET" }, res);
+        assert.equal(res.code, 503);
+        assert.equal(res.body.publishableKey, undefined);
+        if (direct === "true") {
+          const upstream = response();
+          await proxy({ method: "GET", headers: {}, url: "/__clerk/v1/client", query: { path: "v1/client" } }, upstream);
+          assert.equal(upstream.code, 503);
+        }
+      });
+    }
+    assert.equal(calls, 0);
+  } finally { global.fetch = previous; }
+});
+
+test("unidentified environments cannot use live Clerk and unusable key prefixes never enable access", async () => {
+  for (const stage of ["", "staging", "unexpected"]) {
+    await withEnv({ ...credentials("live"), VERCEL_ENV: stage }, async () => {
+      const res = response(); await authConfig({ method: "GET" }, res); assert.equal(res.code, 503);
+    });
+  }
+  for (const [publicKey, secretKey] of [["pk_test_",secret("test")], [key("test"),"sk_test_"], [key("test"),"sk_test_fixture with space"]]) {
+    await withEnv({ VERCEL_ENV: "preview", NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: publicKey, CLERK_SECRET_KEY: secretKey }, async () => {
+      const res = response(); await authConfig({ method: "GET" }, res); assert.equal(res.code, 503);
+    });
+  }
 });

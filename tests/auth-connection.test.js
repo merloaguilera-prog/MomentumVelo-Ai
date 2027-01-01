@@ -263,6 +263,7 @@ test('auth config rejects either missing key and never returns the secret', asyn
   try {
     delete process.env.MOMENTUM_LOCAL_DEMO;
     delete process.env.CLERK_USE_PROXY;
+    process.env.VERCEL_ENV = 'production';
     for (const [publicKey, secretKey, expectedCode] of [[publishableKey, '', 503], ['', 'sk_test_secret', 503], [publishableKey, 'sk_live_fixture', 200], ['', '', 503]]) {
       process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY = publicKey;
       process.env.CLERK_SECRET_KEY = secretKey;
@@ -335,6 +336,7 @@ test('direct SDK loading rejects untrusted or malformed domains before loading a
 test('public config enables direct Clerk only with an explicit false proxy flag', async () => {
   const previous = { ...process.env };
   try {
+    process.env.VERCEL_ENV = 'production';
     process.env.CLERK_SECRET_KEY = 'sk_live_legacy_fixture';
     process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY = publishableKey;
     for (const flag of ['true', '', 'false']) {
