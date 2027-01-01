@@ -25,6 +25,21 @@ CLOSURES = [
     ('2024-10-31', 'https://www.twse.com.tw/staticFiles/news/news/tsecnews/8a8216d69236c2e30192dd523eb10329.pdf'),
 ]
 
+# Extraordinary closures independently confirmed by the Taiwan Futures Exchange
+# and cash-market reports. Never infer a closure solely from missing prices.
+CLOSURES_2026 = [
+    ('2026-07-10', 'https://www.taifex.com.tw/enl/eng11/newsDetail?idx=10470&newsType=1'),
+    ('2026-10-23', 'https://www.taifex.com.tw/enl/eng11/announcement'),
+]
+# Cash-market corroboration: Taiwan News, 2026-07-10
+# https://www.taiwannews.com.tw/news/6398723
+# Reuters, 2026-10-23
+# https://www.marketscreener.com/news/taiwan-shuts-down-ahead-of-weakening-typhoon-champi-hundreds-of-flights-cancelled-ce785cdede88f420
+
+def write_closures(path, records, already_closed=()):
+    path.write_text(json.dumps([{'date':d,'source':s} for d,s in records if d not in already_closed]), encoding='utf-8')
+
+
 def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
@@ -100,7 +115,7 @@ def main():
         raw = directory/'raw'
         raw.mkdir()
         closures = directory/'extra-closures.json'
-        closures.write_text(json.dumps([{'date':d,'source':s} for d,s in CLOSURES]),encoding='utf-8')
+        write_closures(closures, CLOSURES)
         for year in (2023, 2024, 2025):
             acquire_year(raw, year)
         prior = directory/'prior'
@@ -110,13 +125,22 @@ def main():
         print('Prior 724-session CSV SHA-256 verified against frozen December 24 record.', flush=True)
         acquire_year(raw, 2026, 11)
         full = directory/'full'
-        prepare(raw, full, '202301','202611','2026-01-02',closures)
+        # The prior training CSV remains unchanged. Only the full-period
+        # calendar gets the separately evidenced 2026 closures. If the official
+        # calendar has already incorporated one, don't duplicate it.
+        calendar_2026 = json.loads((raw/'calendar-2026.json').read_text())
+        already_closed = {row[0] for row in calendar_2026['data']}
+        additional_closures = directory/'extra-closures-full.json'
+        write_closures(additional_closures, CLOSURES + CLOSURES_2026, already_closed)
+        prepare(raw, full, '202301','202611','2026-01-02',additional_closures)
         result = subprocess.run(['node',str(ROOT/'scripts/research-execution-cli.cjs'),str(full/'manifest.json')], capture_output=True, timeout=180)
         if result.returncode:
             raise RuntimeError('Frozen evaluator failed; no data or ledger logged')
         summary = summarize(json.loads(result.stdout))
         summary['reportSha256'] = hashlib.sha256(result.stdout).hexdigest()
-        summary['sourceHashes'] = json.loads((full/'source-hashes.json').read_text())['rawSha256']
+        provenance = json.loads((full/'source-hashes.json').read_text())
+        summary['sourceHashes'] = provenance['rawSha256']
+        summary['extraClosureEvidence'] = provenance['extraClosureEvidence']
         print('FROZEN_RESEARCH_AGGREGATE=' + json.dumps(summary, separators=(',',':'), allow_nan=False), flush=True)
         # Temporary directory removes raw records, manifests and decision-ledger output.
 
