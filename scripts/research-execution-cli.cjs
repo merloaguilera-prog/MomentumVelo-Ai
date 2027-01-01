@@ -7,6 +7,7 @@ const { latest, defaults } = require('../anticipation-core.js');
 const { auditOffsets } = require('./research-execution-offsets.cjs');
 const { executionPolicy } = require('./research-execution-audit.cjs');
 const { adaptiveDecision, ADAPTIVE } = require('./research-adaptive-candidate.cjs');
+const { relativeDecision, RELATIVE } = require('./research-relative-analog.cjs');
 
 const COSTS = Object.freeze([0, 10, 25, 50]);
 const MAX_ROWS = 10000;
@@ -118,6 +119,15 @@ function reportManifest(filename, today = new Date().toISOString().slice(0, 10))
       reasons[offset][decision.reason] = (reasons[offset][decision.reason] || 0) + 1;
       return decision.direction === null ? null : decision;
     }, { ...defaults }, start, [...COSTS]);
+    const relativeReasons = Array.from({ length: defaults.horizon }, () => ({}));
+    const relativeLedger = Array.from({ length: defaults.horizon }, () => []);
+    const relativeAudit = auditOffsets(rows, (past, options) => {
+      const decision = relativeDecision(past, options);
+      const offset = (past.length - 1 - start) % defaults.horizon;
+      relativeReasons[offset][decision.reason] = (relativeReasons[offset][decision.reason] || 0) + 1;
+      relativeLedger[offset].push({ date: past.at(-1).date, ...decision });
+      return decision.direction === null ? null : decision;
+    }, { ...defaults }, start, [...COSTS]);
     return {
       symbol: asset.symbol, sha256: asset.sha256, source: asset.source, permissionDeclaration: asset.permission,
       priceBasis: asset.priceBasis,
@@ -131,7 +141,11 @@ function reportManifest(filename, today = new Date().toISOString().slice(0, 10))
       primaryOffset: 0,
       ...audit,
       adaptiveAudit: { ...adaptiveAudit, model: ADAPTIVE.name,
-        offsets: adaptiveAudit.offsets.map(result => ({ ...result, decisionReasons: reasons[result.offset] })) }
+        offsets: adaptiveAudit.offsets.map(result => ({ ...result, decisionReasons: reasons[result.offset] })) },
+      relativeAudit: { ...relativeAudit, model: RELATIVE.name,
+        offsets: relativeAudit.offsets.map(result => ({ ...result, decisionReasons: relativeReasons[result.offset],
+          coverage: result.windows ? result.results.candidate.trades / result.windows : null,
+          decisionLedger: relativeLedger[result.offset] })) }
     };
   });
   return {
@@ -142,9 +156,10 @@ function reportManifest(filename, today = new Date().toISOString().slice(0, 10))
     evaluationStart: manifest.evaluationStart,
     rule: { ...defaults },
     adaptiveRule: { ...ADAPTIVE },
+    relativeRule: { ...RELATIVE },
     costsBpsPerSide: [...COSTS],
     executionPolicy,
-    warning: 'Local research only. Synthetic inputs are not market evidence. Historical provenance, rights, corporate actions, calendar completeness, independent selection and point-in-time validity are declarations, not independently verified by this tool. Offset 0 is primary; other offsets are sensitivity analyses, not independent samples. The adaptive model is walk-forward, learning only from outcome windows resolved by each origin; parameters remain fixed. Down alerts are not executed in the primary long-only policy; short scenarios are hypothetical stress tests, not observed financing costs. No pooling across assets or offsets; no parameter selection or investment recommendation.',
+    warning: 'Local research only. Synthetic inputs are not market evidence. Historical provenance, rights, corporate actions, calendar completeness, independent selection and point-in-time validity are declarations, not independently verified by this tool. Offset 0 is primary; other offsets are sensitivity analyses, not independent samples. The adaptive model is walk-forward, learning only from outcome windows resolved by each origin; parameters remain fixed. The relative analog candidate uses fixed shrinkage and directional lift thresholds with resolved historical labels only; scores are not calibrated probabilities. Down alerts are not executed in the primary long-only policy; short scenarios are hypothetical stress tests, not observed financing costs. No pooling across assets or offsets; no parameter selection or investment recommendation.',
     assets
   };
 }
@@ -152,7 +167,7 @@ function reportManifest(filename, today = new Date().toISOString().slice(0, 10))
 if (require.main === module) {
   try {
     requireValue(process.argv.length === 3, 'Usage: node scripts/research-execution-cli.cjs manifest.json');
-    process.stdout.write(JSON.stringify(reportManifest(process.argv[2]), null, 2) + '\n');
+    process.stdout.write(JSON.stringify(reportManifest(process.argv[2])) + '\n');
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;

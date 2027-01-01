@@ -104,4 +104,4 @@ function adaptiveLatest(rows, options) {
   return decision.direction === null ? null : decision;
 }
 
-module.exports = { adaptiveDecision, adaptiveLatest, ADAPTIVE };
+module.exports = { adaptiveDecision, adaptiveLatest, ADAPTIVE, analogFeatures: features };
