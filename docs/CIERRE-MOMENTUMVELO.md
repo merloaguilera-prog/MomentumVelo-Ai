@@ -41,6 +41,12 @@ la página legal; los datos pendientes de identificación siguen indicados como 
 - Se reproducen dos falsos positivos del preflight: aceptar una respuesta de autenticación incompleta y permitir un modo de claves contrario al origen. La comprobación exige `demoAllowed: false`, `proxyEnabled` booleano y formato de clave no vacío. Los orígenes productivos conocidos requieren `pk_live`, cualquier otro origen HTTPS de revisión requiere `pk_test`; esto comprueba indicadores públicos, no autentica una cuenta ni prueba por sí solo el entorno de despliegue. Las siete pruebas dirigidas pasan localmente sin llamadas externas.
 - Pendientes de salida: ciclo real autorizado de cuenta, recepción de soporte y revisión legal aprobada. Premium, patrocinio y detector experimental quedan fuera de esta entrega gratuita.
 
+### Revisión del 01/01/2027 — soporte aislado por entorno
+
+- CI 53013579507 del candidato `f49b1bc317cb5e67722eb49ef75c1239c383280d`: 273 pruebas web y los tres trabajos CI correctos. La Preview exacta muestra registro gestionado en modo desarrollo; el alta de prueba aún no se acredita.
+- Se reproducen dos regresiones del preflight de soporte: disponibilidad afirmativa al copiar un buzón real a entornos de prueba o un destinatario de simulación a producción, y disponibilidad ante una clave inutilizable, además del riesgo de caracteres de control en direcciones y asuntos. El endpoint rechaza estos casos antes de contactar al proveedor. Preview y desarrollo admiten solo destinatarios de prueba documentados por Resend; producción exige un buzón distinto de los simulados. 11/11 pruebas focalizadas con proveedor simulado, sin email real ni gastos.
+- Falta configurar de manera segura el remitente verificado, credencial de envío y destinatarios autorizados por entorno. Un resultado `received/accepted` no acredita entrega; se debe comprobar la recepción en el buzón real antes de abrir el canal. No se habilita soporte ni se modifica la información legal sin los datos aprobados.
+
 ### Criterios de cierre
 
 Ejecutar `npm run beta:preflight -- https://momentumvelo.app` (GET, sin datos
